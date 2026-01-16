@@ -1,0 +1,515 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <link rel="icon" href="Imagenes/omninexusRysemp.ico" type="image/x-icon">
+    <title>OmniNexus | Portal de Usuario</title>
+    
+    <link href="https://fonts.googleapis.com/css2?family=Plus+Jakarta+Sans:wght@400;500;600;700&family=JetBrains+Mono:wght@500&display=swap" rel="stylesheet">
+    <script src="https://unpkg.com/@phosphor-icons/web"></script>
+    
+    <link rel="stylesheet" href="dashboard.css">
+
+    <style>
+        /* --- TEMA OMNINEXUS (DEEP NAVY - CONSISTENTE) --- */
+        :root {
+            --bg-body: #020617;
+            --bg-card: #0f172a;
+            --bg-input: #1e293b;
+            --border: 1px solid rgba(30, 41, 59, 0.5);
+            
+            --primary: #06b6d4;        /* Cyan Neon */
+            --text-main: #f8fafc;      
+            --text-muted: #94a3b8;     
+            
+            --success: #10b981;
+            --warning: #f59e0b;
+            --danger: #ef4444;
+        }
+
+        body {
+            background-color: var(--bg-body);
+            font-family: 'Plus Jakarta Sans', sans-serif;
+            color: var(--text-main);
+            overflow: hidden;
+            background-image: radial-gradient(circle at 50% -20%, rgba(6, 182, 212, 0.08), transparent 40%);
+        }
+
+        /* --- LAYOUT --- */
+        .app-container { display: grid; grid-template-columns: 260px 1fr; height: 100vh; }
+
+        /* --- SIDEBAR (IDÉNTICO AL RESTO) --- */
+        .sidebar {
+            background: var(--bg-body); border-right: var(--border);
+            padding: 24px; display: flex; flex-direction: column;
+        }
+        
+        .brand { 
+            display: flex; align-items: center; gap: 12px; margin-bottom: 35px; 
+            font-weight: 700; letter-spacing: 1px; font-size: 1rem; color: #fff;
+        }
+
+        .section-title {
+            font-size: 0.7rem; font-weight: 700; color: var(--primary); 
+            text-transform: uppercase; letter-spacing: 1px; margin: 20px 0 10px 12px;
+        }
+
+        .nav-item {
+            display: flex; align-items: center; gap: 12px;
+            padding: 10px 12px; color: var(--text-muted); text-decoration: none; border-radius: 8px;
+            font-size: 0.9rem; margin-bottom: 4px; transition: all 0.2s;
+            border: 1px solid transparent;
+        }
+        .nav-item:hover { background: rgba(255,255,255,0.03); color: #fff; }
+        
+        /* Activo */
+        .nav-item.active { 
+            background: rgba(6, 182, 212, 0.1); color: #fff; 
+            border: 1px solid rgba(6, 182, 212, 0.2);
+            box-shadow: 0 0 15px rgba(6, 182, 212, 0.05);
+        }
+
+        /* Iconos de colores */
+        .nav-icon { font-size: 1.2rem; }
+        .ic-dash { color: #a855f7; } .ic-tick { color: #f59e0b; }
+        .ic-user { color: #8b5cf6; } .ic-sec  { color: #3b82f6; } .ic-log  { color: #fbbf24; }
+
+        .user-profile {
+            margin-top: auto; padding-top: 20px; border-top: var(--border);
+            display: flex; align-items: center; gap: 12px;
+        }
+        .avatar { width: 36px; height: 36px; border-radius: 50%; background: linear-gradient(135deg, #3b82f6, #06b6d4); }
+        .u-name { font-weight: 600; font-size: 0.9rem; }
+        .u-role { font-size: 0.75rem; color: var(--success); }
+
+        /* --- MAIN CONTENT --- */
+        .main-content { display: flex; flex-direction: column; overflow: hidden; }
+        .top-bar { height: 70px; padding: 0 40px; display: flex; justify-content: space-between; align-items: center; }
+        .breadcrumb { font-size: 0.9rem; color: var(--text-muted); }
+        .breadcrumb span { color: #fff; font-weight: 600; }
+
+        .btn-logout {
+            background: rgba(239, 68, 68, 0.1); color: #ef4444; border: 1px solid rgba(239, 68, 68, 0.2);
+            padding: 8px 16px; border-radius: 6px; font-size: 0.8rem; font-weight: 600; cursor: pointer; transition: 0.2s;
+        }
+        .btn-logout:hover { background: rgba(239, 68, 68, 0.2); }
+
+        /* --- PORTAL CONTENT (Tabs + Form + Historial) --- */
+        .portal-container {
+            padding: 20px 40px 40px 40px;
+            height: 100%; overflow-y: auto;
+        }
+
+        /* Tabs */
+        .tabs-header {
+            display: flex; gap: 20px; margin-bottom: 30px; 
+            border-bottom: 1px solid rgba(255,255,255,0.1);
+        }
+        .tab-btn {
+            background: transparent; border: none; color: #94a3b8;
+            padding: 12px 20px; font-size: 0.95rem; font-weight: 600; cursor: pointer;
+            position: relative; transition: 0.3s; display: flex; align-items: center; gap: 8px;
+        }
+        .tab-btn:hover { color: #fff; }
+        .tab-btn.active { color: var(--primary); }
+        .tab-btn.active::after {
+            content: ''; position: absolute; bottom: -1px; left: 0; width: 100%; height: 2px;
+            background: var(--primary); box-shadow: 0 -2px 10px rgba(6, 182, 212, 0.5);
+        }
+        .tab-content { display: none; animation: fadeIn 0.3s ease-out; }
+        .tab-content.active { display: block; }
+
+        /* Card del Formulario */
+        .report-card {
+            max-width: 800px; margin: 0 auto;
+            background: var(--bg-card); border: var(--border);
+            border-radius: 16px; padding: 40px;
+            box-shadow: 0 20px 50px rgba(0,0,0,0.3);
+        }
+
+        .input-group { margin-bottom: 24px; }
+        .input-label { 
+            display: block; font-size: 0.75rem; color: var(--text-muted); 
+            margin-bottom: 8px; font-weight: 700; text-transform: uppercase; letter-spacing: 0.5px;
+        }
+        
+        .cyber-input {
+            width: 100%; background: var(--bg-input); border: 1px solid rgba(255,255,255,0.1);
+            color: #fff; padding: 14px; border-radius: 8px; outline: none; transition: 0.2s;
+            font-family: 'Plus Jakarta Sans'; font-size: 0.95rem;
+        }
+        .cyber-input:focus { border-color: var(--primary); box-shadow: 0 0 0 2px rgba(6, 182, 212, 0.1); }
+        
+        /* Fix Select Options */
+        .cyber-input option { background: var(--bg-body); color: #fff; padding: 10px; }
+
+        /* Drag & Drop */
+        .drop-zone {
+            border: 2px dashed rgba(255,255,255,0.1); border-radius: 12px; padding: 32px;
+            text-align: center; cursor: pointer; transition: 0.3s; background: rgba(255,255,255,0.01);
+        }
+        .drop-zone:hover, .drop-zone.drag-over { border-color: var(--primary); background: rgba(6, 182, 212, 0.05); }
+        .drop-content i { font-size: 2rem; color: var(--text-muted); margin-bottom: 10px; }
+        .drop-text span { color: var(--primary); font-weight: 700; text-decoration: underline; }
+
+        .btn-submit {
+            width: 100%; padding: 14px; background: var(--primary); color: #000;
+            font-weight: 700; font-size: 1rem; border: none; border-radius: 8px; cursor: pointer;
+            transition: 0.2s; display: flex; align-items: center; justify-content: center; gap: 8px;
+        }
+        .btn-submit:hover { filter: brightness(1.1); transform: translateY(-2px); }
+
+        /* Tabla de Historial */
+        .history-panel {
+            background: var(--bg-card); border: var(--border); border-radius: 16px; overflow: hidden;
+        }
+        .history-table { width: 100%; border-collapse: collapse; }
+        .history-table th {
+            text-align: left; padding: 16px 24px; color: var(--text-muted); font-size: 0.75rem;
+            text-transform: uppercase; letter-spacing: 1px; background: rgba(0,0,0,0.2);
+            border-bottom: 1px solid rgba(255,255,255,0.1);
+        }
+        .history-table td {
+            padding: 16px 24px; border-bottom: 1px solid rgba(255,255,255,0.03); color: #e2e8f0; font-size: 0.9rem;
+        }
+        .history-table tr:hover { background: rgba(255,255,255,0.02); }
+
+        /* Badges */
+        .status-pill {
+            padding: 4px 10px; border-radius: 20px; font-size: 0.75rem; font-weight: 700; text-transform: uppercase;
+            display: inline-flex; align-items: center; gap: 6px;
+        }
+        .st-open { background: rgba(148, 163, 184, 0.1); color: #94a3b8; border: 1px solid rgba(148, 163, 184, 0.2); }
+        .st-process { background: rgba(245, 158, 11, 0.1); color: #f59e0b; border: 1px solid rgba(245, 158, 11, 0.2); }
+        .st-closed { background: rgba(16, 185, 129, 0.1); color: #10b981; border: 1px solid rgba(16, 185, 129, 0.2); }
+
+        /* Utils */
+        .draft-indicator {
+            position: fixed; bottom: 30px; left: 50%; transform: translateX(-50%);
+            background: rgba(6, 182, 212, 0.1); color: var(--primary); border: 1px solid var(--primary);
+            padding: 8px 16px; border-radius: 20px; font-size: 0.8rem; display: none; gap: 6px;
+            animation: fadeInOut 2s ease-in-out;
+        }
+        #toast-container { position: fixed; bottom: 30px; right: 30px; z-index: 1000; }
+        .toast {
+            background: #1e293b; color: #fff; padding: 14px 20px; border-radius: 8px;
+            border-left: 4px solid var(--primary); box-shadow: 0 10px 40px rgba(0,0,0,0.5);
+            display: flex; align-items: center; gap: 12px; animation: slideIn 0.3s forwards;
+        }
+        @keyframes fadeIn { from { opacity: 0; transform: translateY(10px); } to { opacity: 1; transform: translateY(0); } }
+        @keyframes fadeInOut { 0% { opacity: 0; } 10% { opacity: 1; } 90% { opacity: 1; } 100% { opacity: 0; } }
+        @keyframes slideIn { from{transform:translateX(100%)} to{transform:translateX(0)} }
+
+    </style>
+</head>
+<body>
+
+    <div id="toast-container"></div>
+    <div class="draft-indicator" id="draftIndicator"><i class="ph ph-floppy-disk"></i> Borrador guardado</div>
+
+    <div class="app-container">
+        <aside class="sidebar">
+            <div class="brand">
+                <img src="Imagenes/omninexusRysemp.ico" alt="Logo" class="sidebar-logo">
+                <h2>OMNINEXUS</h2>
+            </div>
+            
+            <nav class="nav-menu">
+                <p class="section-title">ESPACIO DE TRABAJO</p>
+                <a href="dashboard.html" class="nav-item">
+                    <i class="ph ph-chart-bar nav-icon ic-dash"></i> Tablero
+                </a>
+                <a href="ticket.html" class="nav-item">
+                    <i class="ph ph-ticket nav-icon ic-tick"></i> Mis Tickets
+                </a>
+                <a href="usuario.html" class="nav-item active">
+                    <i class="ph ph-file-plus nav-icon ic-user"></i> Nuevo Reporte
+                </a>
+                
+                <p class="section-title admin-only">SISTEMA</p>
+                <a href="seguridad.html" class="nav-item admin-only">
+                    <i class="ph ph-shield-check nav-icon ic-sec"></i> Gatekeeper
+                </a>
+                <a href="logs.html" class="nav-item admin-only">
+                    <i class="ph ph-folder-open nav-icon ic-log"></i> Auditoría
+                </a>
+            </nav>
+
+            <div class="user-profile">
+                <div class="avatar"></div>
+                <div class="u-info">
+                    <p class="u-name">...</p>
+                    <p class="u-role">Conectado</p>
+                </div>
+            </div>
+        </aside>
+
+        <main class="main-content">
+            <header class="top-bar">
+                <div class="breadcrumb">Espacio de Trabajo / <span style="color:#fff;">Portal de Usuario</span></div>
+                <div class="actions">
+                    <button class="btn-logout" onclick="logout()">Cerrar Sesión</button>
+                </div>
+            </header>
+
+            <div class="portal-container">
+                
+                <div class="tabs-header">
+                    <button class="tab-btn active" onclick="switchTab('new')">
+                        <i class="ph ph-plus-circle"></i> Nuevo Ticket
+                    </button>
+                    <button class="tab-btn" onclick="switchTab('history')">
+                        <i class="ph ph-clock-counter-clockwise"></i> Historial (<span id="ticketCount">0</span>)
+                    </button>
+                </div>
+
+                <div id="tab-new" class="tab-content active">
+                    <div class="report-card">
+                        <h2 style="margin-top:0; color:#fff;">Reportar Incidencia</h2>
+                        <p style="color:var(--text-muted); margin-bottom:30px;">Describe el problema técnico para que podamos ayudarte.</p>
+                        
+                        <form id="ticketForm">
+                            <div class="input-group">
+                                <label class="input-label">Asunto</label>
+                                <input type="text" id="asunto" class="cyber-input" placeholder="Ej: Error al conectar VPN..." required>
+                            </div>
+                            
+                            <div style="display:grid; grid-template-columns: 1fr 1fr; gap:20px;">
+                                <div class="input-group">
+                                    <label class="input-label">Categoría</label>
+                                    <select id="categoria" class="cyber-input">
+                                        <option value="tecnico">🔧 Fallo Técnico</option>
+                                        <option value="acceso">🔒 Acceso / Login</option>
+                                        <option value="software">💻 Software</option>
+                                        <option value="equipo">🖨️ Hardware</option>
+                                    </select>
+                                </div>
+                                <div class="input-group">
+                                    <label class="input-label">Prioridad</label>
+                                    <select id="prioridad" class="cyber-input">
+                                        <option value="Baja">🟢 Baja (Consulta)</option>
+                                        <option value="Media">🟠 Media (Problema)</option>
+                                        <option value="Alta">🔴 Alta (Urgente)</option>
+                                    </select>
+                                </div>
+                            </div>
+
+                            <div class="input-group">
+                                <label class="input-label">Descripción</label>
+                                <textarea id="descripcion" class="cyber-input" style="min-height:120px; resize:vertical;" placeholder="Detalles..."></textarea>
+                            </div>
+
+                            <div class="input-group">
+                                <label class="input-label">Adjuntar Archivo</label>
+                                <div class="drop-zone" id="dropZone">
+                                    <input type="file" id="fileInput" hidden>
+                                    <div class="drop-content" id="dropContent">
+                                        <i class="ph ph-cloud-arrow-up"></i>
+                                        <div class="drop-text">Arrastra o <span>busca un archivo</span></div>
+                                    </div>
+                                    <div style="display:none; color:var(--primary); gap:10px; align-items:center; justify-content:center;" id="fileInfo">
+                                        <i class="ph ph-file"></i> <span id="fileName">archivo.png</span>
+                                    </div>
+                                </div>
+                            </div>
+
+                            <button type="submit" class="btn-submit" id="btnSubmit">
+                                <i class="ph ph-paper-plane-right"></i> Enviar Reporte
+                            </button>
+                        </form>
+                    </div>
+                </div>
+
+                <div id="tab-history" class="tab-content">
+                    <div class="history-panel">
+                        <table class="history-table">
+                            <thead>
+                                <tr>
+                                    <th>ID Ticket</th>
+                                    <th>Asunto</th>
+                                    <th>Fecha</th>
+                                    <th>Prioridad</th>
+                                    <th>Estado</th>
+                                </tr>
+                            </thead>
+                            <tbody id="myTicketsTable">
+                                <tr><td colspan="5" style="text-align:center; padding:30px;">Cargando...</td></tr>
+                            </tbody>
+                        </table>
+                    </div>
+                </div>
+
+            </div>
+        </main>
+    </div>
+
+    <script>
+        // --- INICIALIZACIÓN ---
+        async function initPortal() {
+            try {
+                const sessionRes = await fetch('/api/session');
+                const sessionData = await sessionRes.json();
+                
+                if (!sessionData.loggedIn) return window.location.href = 'index.html';
+                
+                document.querySelector('.u-name').textContent = sessionData.user.nombre;
+                
+                // OCULTAR MENÚS DE ADMIN SI ES USUARIO
+                if (sessionData.user.rol !== 'admin') {
+                    document.querySelectorAll('.admin-only').forEach(el => el.style.display = 'none');
+                } else {
+                    document.querySelector('.u-role').textContent = "Admin";
+                }
+
+                restoreDraft();
+                loadMyTickets(); // Cargar historial en background
+
+            } catch (e) { window.location.href = 'index.html'; }
+        }
+
+        // --- CARGAR HISTORIAL ---
+        async function loadMyTickets() {
+            const res = await fetch('/api/tickets');
+            const allTickets = await res.json();
+            
+            // En producción filtrarías por usuario en backend
+            const myTickets = allTickets; 
+
+            document.getElementById('ticketCount').textContent = myTickets.length;
+            const tbody = document.getElementById('myTicketsTable');
+            tbody.innerHTML = '';
+
+            if(myTickets.length === 0) {
+                tbody.innerHTML = '<tr><td colspan="5" style="text-align:center; padding:30px; color:#94a3b8">Sin tickets recientes.</td></tr>';
+                return;
+            }
+
+            myTickets.forEach(t => {
+                const mapStatus = {
+                    'Abierto': { cls: 'st-open', icon: 'ph-circle', txt: 'Abierto' },
+                    'En Proceso': { cls: 'st-process', icon: 'ph-spinner', txt: 'En Proceso' },
+                    'Cerrado': { cls: 'st-closed', icon: 'ph-check-circle', txt: 'Resuelto' }
+                };
+                const st = mapStatus[t.estado] || mapStatus['Abierto'];
+
+                const row = `
+                    <tr>
+                        <td style="font-family:'JetBrains Mono'; color:var(--primary)">#${t.id}</td>
+                        <td style="font-weight:600">${t.asunto}</td>
+                        <td style="color:#94a3b8; font-size:0.85rem">${new Date(t.fecha_creacion).toLocaleDateString()}</td>
+                        <td><span style="color:${t.prioridad==='Alta'?'#ef4444':'inherit'}">${t.prioridad}</span></td>
+                        <td>
+                            <span class="status-pill ${st.cls}">
+                                <i class="ph ${st.icon}"></i> ${st.txt}
+                            </span>
+                        </td>
+                    </tr>
+                `;
+                tbody.innerHTML += row;
+            });
+        }
+
+        // --- ENVIAR ---
+        document.getElementById('ticketForm').addEventListener('submit', async (e) => {
+            e.preventDefault();
+            const btn = document.getElementById('btnSubmit');
+            const originalText = btn.innerHTML;
+            btn.innerHTML = "<i class='ph ph-spinner ph-spin'></i> Enviando..."; btn.disabled = true;
+
+            const ticketData = {
+                asunto: document.getElementById('asunto').value,
+                prioridad: document.getElementById('prioridad').value,
+                descripcion: document.getElementById('descripcion').value
+            };
+
+            await fetch('/api/tickets', {
+                method: 'POST',
+                headers: {'Content-Type': 'application/json'},
+                body: JSON.stringify(ticketData)
+            });
+
+            showToast("Ticket enviado correctamente", "success");
+            clearDraft();
+            e.target.reset();
+            
+            await loadMyTickets();
+            switchTab('history');
+            
+            btn.innerHTML = originalText; btn.disabled = false;
+        });
+
+        // --- UTILS ---
+        function switchTab(tabId) {
+            document.querySelectorAll('.tab-content').forEach(el => el.classList.remove('active'));
+            document.querySelectorAll('.tab-btn').forEach(el => el.classList.remove('active'));
+            
+            document.getElementById(`tab-${tabId}`).classList.add('active');
+            
+            // Lógica simple para botones
+            const btns = document.querySelectorAll('.tab-btn');
+            if(tabId === 'new') btns[0].classList.add('active');
+            if(tabId === 'history') btns[1].classList.add('active');
+        }
+
+        // --- DRAG & DROP Y BORRADOR (CÓDIGO QUE YA TENÍAMOS) ---
+        const draftKey = 'ticketDraft';
+        const draftIndicator = document.getElementById('draftIndicator');
+        let saveTimeout;
+
+        function saveDraft() {
+            const data = {
+                asunto: document.getElementById('asunto').value,
+                desc: document.getElementById('descripcion').value
+            };
+            localStorage.setItem(draftKey, JSON.stringify(data));
+            draftIndicator.style.display = 'flex';
+            setTimeout(() => { draftIndicator.style.display = 'none'; }, 2000);
+        }
+
+        function restoreDraft() {
+            const saved = localStorage.getItem(draftKey);
+            if(saved) {
+                const data = JSON.parse(saved);
+                if(data.asunto) document.getElementById('asunto').value = data.asunto;
+                if(data.desc) document.getElementById('descripcion').value = data.desc;
+            }
+        }
+        function clearDraft() { localStorage.removeItem(draftKey); }
+
+        ['asunto', 'descripcion'].forEach(id => {
+            document.getElementById(id).addEventListener('input', () => {
+                clearTimeout(saveTimeout);
+                saveTimeout = setTimeout(saveDraft, 1000);
+            });
+        });
+
+        // Drag
+        const dropZone = document.getElementById('dropZone');
+        const fileIn = document.getElementById('fileInput');
+        dropZone.addEventListener('click', () => fileIn.click());
+        fileIn.addEventListener('change', () => { if(fileIn.files.length) showFile(fileIn.files[0]); });
+        
+        function showFile(f) {
+            document.getElementById('fileName').innerText = f.name;
+            document.getElementById('dropContent').style.display='none';
+            document.getElementById('fileInfo').style.display='flex';
+        }
+
+        function showToast(msg, type) {
+            const t = document.createElement('div');
+            t.className = 'toast';
+            t.innerHTML = `<i class="ph ph-check-circle"></i> ${msg}`;
+            document.getElementById('toast-container').appendChild(t);
+            setTimeout(()=>t.remove(), 3000);
+        }
+
+        async function logout() {
+            await fetch('/api/logout', {method:'POST'});
+            window.location.href = 'index.html';
+        }
+
+        initPortal();
+    </script>
+</body>
+</html>

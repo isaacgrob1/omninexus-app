@@ -1,0 +1,633 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <link rel="icon" href="Imagenes/omninexusRysemp.ico" type="image/x-icon">
+    <title>OmniNexus | Centro de Resolución</title>
+    
+    <link href="https://fonts.googleapis.com/css2?family=Plus+Jakarta+Sans:wght@400;500;600;700&family=JetBrains+Mono:wght@500&display=swap" rel="stylesheet">
+    <script src="https://unpkg.com/@phosphor-icons/web"></script>
+    <link rel="stylesheet" href="dashboard.css"> 
+    <link rel="manifest" href="manifest.json">
+<script>
+  if ('serviceWorker' in navigator) {
+    navigator.serviceWorker.register('/sw.js');
+  }
+</script>
+    
+    <style>
+        /* --- 1. VARIABLES Y COLORES --- */
+        :root {
+            --bg-body: #020617;
+            /* Paneles semitransparentes para que se vea el fondo */
+            --bg-panel: rgba(13, 17, 30, 0.85); 
+            --bg-input: #0a0e17;
+            --border-color: rgba(255, 255, 255, 0.1);
+            
+            /* Color Base (Cian) */
+            --primary: #06b6d4; 
+            
+            --text-white: #f8fafc;
+            --text-gray: #94a3b8;
+        }
+
+        /* --- COLORES DE ACENTO (CSS VARIABLES) --- */
+        body.theme-purple { --primary: #d946ef; } /* Fucsia Neon */
+        body.theme-orange { --primary: #f97316; } /* Naranja */
+        body.theme-green  { --primary: #22c55e; } /* Verde Matrix */
+        body.theme-red    { --primary: #ef4444; } /* Rojo Alerta */
+        body.theme-gold   { --primary: #eab308; } /* Dorado */
+        body.theme-teal   { --primary: #14b8a6; } /* Turquesa */
+
+        /* --- 2. FONDOS "HIGH VISIBILITY" (NOTORIOS) --- */
+        body {
+            background-color: var(--bg-body);
+            font-family: 'Plus Jakarta Sans', sans-serif;
+            color: var(--text-white);
+            /* Transiciones suaves */
+            transition: background 0.5s ease, --primary 0.3s ease;
+            background-attachment: fixed;
+            background-position: center;
+            background-size: cover;
+        }
+
+        /* Fondo 1: Nebula (Defecto) - Ajustado para ser más visible */
+        body.bg-nebula { 
+            background-image: 
+                radial-gradient(circle at 10% 20%, rgba(6, 182, 212, 0.2) 0%, transparent 40%),
+                radial-gradient(circle at 90% 80%, rgba(124, 58, 237, 0.2) 0%, transparent 40%);
+        }
+        
+        /* Fondo 2: Cyber Grid (Malla técnica muy visible) */
+        body.bg-grid { 
+            background-color: #05050a;
+            background-image: 
+                linear-gradient(rgba(6, 182, 212, 0.2) 1px, transparent 1px),
+                linear-gradient(90deg, rgba(6, 182, 212, 0.2) 1px, transparent 1px);
+            background-size: 50px 50px;
+        }
+
+        /* Fondo 3: Aurora (Intenso) */
+        body.bg-aurora {
+            background-image: 
+                linear-gradient(135deg, #020617 0%, #1e1b4b 100%);
+            box-shadow: inset 0 0 200px rgba(124, 58, 237, 0.4); 
+        }
+
+        /* Fondo 4: Hexagon (Patrón Geométrico) */
+        body.bg-hex {
+            background-color: #0a0a0a;
+            background-image: url("data:image/svg+xml,%3Csvg width='60' height='60' viewBox='0 0 60 60' xmlns='http://www.w3.org/2000/svg'%3E%3Cpath d='M54.627 0l.83.828-1.415 1.415-.828-.828-.828.828-1.415-1.415.828-.828-.828-.828 1.415-1.415.828.828.828-.828 1.415 1.415-.828.828zM22.485 0l.83.828-1.415 1.415-.828-.828-.828.828-1.415-1.415.828-.828-.828-.828 1.415-1.415.828.828.828-.828 1.415 1.415-.828.828z' fill='%231e293b' fill-opacity='0.8' fill-rule='evenodd'/%3E%3C/svg%3E");
+        }
+
+        /* Fondo 5: Deep Space (Estrellas Brillantes) */
+        body.bg-space {
+            background-color: #000;
+            background-image: 
+                radial-gradient(white, rgba(255,255,255,.4) 2px, transparent 3px),
+                radial-gradient(white, rgba(255,255,255,.2) 1px, transparent 2px);
+            background-size: 350px 350px, 250px 250px;
+            background-position: 0 0, 40px 60px;
+        }
+
+        /* Fondo 6: Matrix (Lluvia Digital) */
+        body.bg-matrix {
+            background-color: #000;
+            background-image: linear-gradient(0deg, transparent 24%, rgba(0, 255, 0, .2) 25%, rgba(0, 255, 0, .2) 26%, transparent 27%, transparent 74%, rgba(0, 255, 0, .2) 75%, rgba(0, 255, 0, .2) 76%, transparent 77%, transparent);
+            background-size: 30px 30px;
+        }
+
+        /* --- LAYOUT GENERAL --- */
+        .app-container { display: grid; grid-template-columns: 260px 1fr; height: 100vh; }
+
+        /* Sidebar */
+        .sidebar { background: rgba(2, 6, 23, 0.95); border-right: var(--border-color); padding: 24px; display: flex; flex-direction: column; z-index: 50; }
+        .brand { display: flex; align-items: center; gap: 12px; margin-bottom: 35px; font-weight: 700; color: #fff; }
+        .section-title { font-size: 0.7rem; font-weight: 700; color: var(--primary); margin: 20px 0 10px 12px; }
+        
+        .nav-item {
+            display: flex; align-items: center; gap: 12px; padding: 10px 12px; color: var(--text-gray); 
+            text-decoration: none; border-radius: 8px; font-size: 0.9rem; margin-bottom: 4px; transition: 0.2s; border: 1px solid transparent;
+        }
+        .nav-item:hover { background: rgba(255,255,255,0.05); color: #fff; }
+        .nav-item.active { background: rgba(255,255,255,0.08); color: #fff; border-color: var(--primary); box-shadow: 0 0 15px rgba(0,0,0,0.3); }
+        .user-profile { margin-top: auto; padding-top: 20px; border-top: var(--border-color); display: flex; gap: 12px; align-items: center; }
+        .avatar { width: 36px; height: 36px; border-radius: 50%; background: linear-gradient(135deg, var(--primary), #3b82f6); }
+
+        /* Main Content */
+        .main-content { display: flex; flex-direction: column; overflow: hidden; position: relative; }
+        
+        .top-bar { 
+            height: 70px; padding: 0 40px; display: flex; justify-content: space-between; align-items: center; 
+            background: rgba(0,0,0,0.2); border-bottom: 1px solid rgba(255,255,255,0.05); backdrop-filter: blur(5px);
+            z-index: 40; /* Z-Index alto para que el menú flote bien */
+        }
+        
+        .breadcrumb { font-size: 0.9rem; color: var(--text-gray); }
+        .btn-logout { background: rgba(239, 68, 68, 0.1); color: #ef4444; border: 1px solid rgba(239, 68, 68, 0.2); padding: 8px 16px; border-radius: 6px; font-weight: 600; cursor: pointer; transition: 0.2s; }
+        .btn-logout:hover { background: rgba(239, 68, 68, 0.2); }
+
+        /* --- 3. REPARACIÓN DEL MENÚ DE TEMAS --- */
+        .theme-picker { position: relative; display: inline-block; }
+        
+        .theme-btn {
+            background: rgba(0,0,0,0.4); border: 1px solid var(--border-color); color: #fff;
+            width: 36px; height: 36px; border-radius: 8px; cursor: pointer;
+            display: flex; align-items: center; justify-content: center; font-size: 1.2rem;
+            transition: 0.2s;
+        }
+        .theme-btn:hover { border-color: var(--primary); color: var(--primary); background: rgba(0,0,0,0.6); }
+
+        .theme-dropdown {
+            position: absolute; 
+            top: 115%; /* Justo debajo del botón */
+            right: 0; 
+            width: 260px; /* Un poco más ancho para que quepa todo */
+            background: #0f172a; 
+            border: 1px solid var(--border-color); 
+            border-radius: 12px;
+            padding: 16px; 
+            display: none; 
+            z-index: 9999; /* El número más alto para que NADA lo tape */
+            box-shadow: 0 20px 60px rgba(0,0,0,0.8);
+            border-top: 3px solid var(--primary);
+        }
+        .theme-dropdown.show { display: block; animation: fadeIn 0.2s ease-out; }
+
+        .th-section { margin-bottom: 20px; }
+        .th-title {
+            font-size: 0.75rem; text-transform: uppercase; color: #94a3b8; font-weight: 800;
+            margin-bottom: 10px; display: flex; align-items: center; gap: 6px; letter-spacing: 1px;
+        }
+        .th-title i { color: var(--primary); }
+
+        /* Grid de Colores */
+        .color-grid { display: grid; grid-template-columns: repeat(4, 1fr); gap: 10px; }
+        .color-opt {
+            height: 32px; border-radius: 8px; cursor: pointer; border: 2px solid rgba(255,255,255,0.1);
+            transition: 0.2s;
+        }
+        .color-opt:hover { transform: scale(1.15); border-color: #fff; }
+
+        /* Lista de Fondos */
+        .bg-grid-opts { display: grid; grid-template-columns: 1fr 1fr; gap: 8px; }
+        .bg-opt {
+            padding: 12px; border-radius: 8px; cursor: pointer; font-size: 0.8rem; font-weight: 600;
+            background: rgba(255,255,255,0.03); border: 1px solid transparent;
+            display: flex; flex-direction: column; align-items: center; gap: 6px;
+            color: #cbd5e1; transition: 0.2s; text-align: center;
+        }
+        .bg-opt:hover { background: rgba(255,255,255,0.1); border-color: var(--primary); color: #fff; }
+        .bg-opt i { font-size: 1.4rem; color: var(--primary); opacity: 0.9; }
+
+        /* --- VISTA DE TICKET (ESTRUCTURA) --- */
+        .ticket-view-container {
+            display: grid; grid-template-columns: 1fr 340px; gap: 24px;
+            padding: 20px 40px 40px 40px;
+            height: calc(100vh - 70px); overflow: hidden; /* Scroll interno en columnas */
+        }
+
+        /* Chat */
+        .chat-section {
+            background: var(--bg-panel); border: 1px solid var(--border-color); border-radius: 16px;
+            display: flex; flex-direction: column; overflow: hidden; backdrop-filter: blur(15px);
+            box-shadow: 0 10px 30px rgba(0,0,0,0.3);
+        }
+        .chat-header { padding: 20px 24px; border-bottom: 1px solid var(--border-color); background: rgba(0,0,0,0.2); }
+        .ticket-meta-id { font-family: 'JetBrains Mono', monospace; color: var(--primary); font-size: 0.85rem; margin-bottom: 4px; display: block; font-weight: 700; }
+        .ticket-title-large { font-size: 1.5rem; font-weight: 700; color: #fff; margin: 0; }
+
+        .messages-container { flex: 1; overflow-y: auto; padding: 24px; display: flex; flex-direction: column; gap: 20px; }
+
+        /* Burbujas */
+        .chat-bubble { display: flex; gap: 12px; max-width: 85%; animation: fadeIn 0.3s; }
+        .chat-bubble.me { align-self: flex-end; flex-direction: row-reverse; }
+        .chat-bubble.other { align-self: flex-start; }
+        
+        .bubble-avatar { width: 36px; height: 36px; border-radius: 50%; background: #1e293b; color: #fff; display: flex; align-items: center; justify-content: center; font-weight: 700; font-size: 0.8rem; border: 1px solid rgba(255,255,255,0.1); }
+        .me .bubble-avatar { background: var(--primary); color: #000; border: none; }
+
+        .bubble-content { background: #1e293b; padding: 16px; border-radius: 12px; border: 1px solid rgba(255,255,255,0.05); }
+        .me .bubble-content { background: rgba(255,255,255,0.05); border-color: var(--primary); border-top-right-radius: 2px; border-left: 2px solid var(--primary); }
+        
+        .chat-bubble.internal .bubble-content { background: rgba(245, 158, 11, 0.1); border: 1px solid rgba(245, 158, 11, 0.3); }
+        .chat-bubble.internal .bubble-author::after { content: "🔒 INTERNO"; font-size: 0.6rem; background: #f59e0b; color: #000; padding: 2px 5px; border-radius: 4px; margin-left: 5px; font-weight: bold; }
+
+        .bubble-author { font-weight: 600; color: #e2e8f0; font-size: 0.8rem; margin-bottom: 5px; display: block; }
+        .bubble-text { font-size: 0.95rem; line-height: 1.6; color: #f1f5f9; white-space: pre-wrap; }
+
+        /* Editor */
+        .input-area { background: rgba(0,0,0,0.3); border-top: 1px solid var(--border-color); }
+        .reply-wrapper { background: var(--bg-input); transition: 0.3s; }
+        .reply-wrapper.private-mode { background: rgba(245, 158, 11, 0.05); border-left: 3px solid #f59e0b; }
+        
+        .editor-toolbar { padding: 10px 20px; border-bottom: 1px solid rgba(255,255,255,0.05); display: flex; justify-content: space-between; align-items: center; }
+        .mode-switch { display: flex; background: #020617; padding: 3px; border-radius: 20px; border: 1px solid var(--border-color); cursor: pointer; }
+        .mode-option { padding: 4px 12px; border-radius: 16px; font-size: 0.75rem; font-weight: 700; color: var(--text-gray); transition: 0.2s; }
+        .mode-switch[data-mode="public"] .opt-public { background: var(--primary); color: #000; }
+        .mode-switch[data-mode="private"] .opt-private { background: #f59e0b; color: #000; }
+
+        .macro-select { background: #020617; border: 1px solid var(--border-color); color: #fff; padding: 6px; border-radius: 6px; font-size: 0.8rem; outline: none; }
+        textarea { width: 100%; background: transparent; border: none; color: #fff; padding: 16px; resize: none; min-height: 80px; outline: none; }
+        .input-actions { display: flex; justify-content: flex-end; padding: 10px 20px; }
+        .btn-send { background: var(--primary); color: #000; border: none; padding: 8px 24px; border-radius: 8px; font-weight: 700; cursor: pointer; transition: 0.2s; display: flex; gap:8px; align-items:center;}
+        .btn-send:hover { filter: brightness(1.1); transform: translateY(-1px); }
+        .btn-send.private-btn { background: #f59e0b; color: #000; }
+
+        /* Panel Derecho */
+        .info-panel { background: var(--bg-panel); border: 1px solid var(--border-color); border-radius: 16px; padding: 24px; height: fit-content; backdrop-filter: blur(20px); }
+        .panel-label { display: block; font-size: 0.75rem; color: var(--text-gray); margin-bottom: 8px; font-weight: 700; text-transform: uppercase; letter-spacing: 0.5px; }
+        .custom-select { width: 100%; background: var(--bg-input); border: 1px solid var(--border-color); color: #fff; padding: 12px; border-radius: 8px; margin-bottom: 24px; cursor: pointer; }
+        .btn-save { width: 100%; background: transparent; border: 1px solid var(--primary); color: var(--primary); padding: 12px; border-radius: 8px; font-weight: 700; cursor: pointer; display: flex; align-items: center; justify-content: center; gap: 8px; transition: 0.2s; }
+        .btn-save:hover { background: var(--primary); color: #000; }
+
+        @keyframes fadeIn { from { opacity: 0; transform: translateY(10px); } to { opacity: 1; transform: translateY(0); } }
+    </style>
+</head>
+<body class="bg-nebula"> <div id="toast-container" style="position: fixed; bottom: 20px; right: 20px; z-index: 200;"></div>
+
+    <div class="app-container">
+        <aside class="sidebar">
+            <div class="brand">
+                <img src="Imagenes/omninexusRysemp.ico" alt="Logo" class="sidebar-logo">
+                <h2>OMNINEXUS</h2>
+            </div>
+            <nav class="nav-menu">
+                <p class="section-title">ESPACIO DE TRABAJO</p>
+                <a href="dashboard.html" class="nav-item"><span>📊</span> Tablero</a>
+                <a href="ticket.html" class="nav-item active"><span>🎫</span> Mis Tickets</a>
+                <a href="usuario.html" class="nav-item"><span>📝</span> Nuevo Reporte</a>
+                <p class="section-title admin-only">SISTEMA</p>
+                <a href="seguridad.html" class="nav-item admin-only"><span>🛡️</span> Gatekeeper</a>
+                <a href="logs.html" class="nav-item admin-only"><span>📂</span> Auditoría</a>
+            </nav>
+            <div class="user-profile">
+                <div class="avatar"></div>
+                <div class="u-info">
+                    <p class="u-name">...</p>
+                    <p class="u-status">Conectado</p>
+                </div>
+            </div>
+        </aside>
+
+        <main class="main-content">
+            <header class="top-bar">
+                <div class="breadcrumb">
+                    <span style="color:#64748b;">Tickets</span> / <span style="color:#fff;">Sala de Resolución</span>
+                </div>
+                <div class="actions" style="display: flex; gap: 12px;">
+                    
+                    <div class="theme-picker">
+                        <button class="theme-btn" onclick="toggleThemeMenu()" title="Personalizar Tema">
+                            <i class="ph ph-paint-brush-broad"></i>
+                        </button>
+                        
+                        <div class="theme-dropdown" id="themeMenu">
+                            <div class="th-section">
+                                <span class="th-title"><i class="ph ph-palette"></i> Acento Neón</span>
+                                <div class="color-grid">
+                                    <div class="color-opt" style="background:#06b6d4" onclick="setTheme('default')" title="Cian"></div>
+                                    <div class="color-opt" style="background:#d946ef;" onclick="setTheme('theme-purple')" title="Morado"></div>
+                                    <div class="color-opt" style="background:#f97316;" onclick="setTheme('theme-orange')" title="Naranja"></div>
+                                    <div class="color-opt" style="background:#22c55e;" onclick="setTheme('theme-green')" title="Verde"></div>
+                                    <div class="color-opt" style="background:#ef4444;" onclick="setTheme('theme-red')" title="Rojo"></div>
+                                    <div class="color-opt" style="background:#eab308;" onclick="setTheme('theme-gold')" title="Amarillo"></div>
+                                    <div class="color-opt" style="background:#ec4899;" onclick="setTheme('theme-pink')" title="Rosa"></div>
+                                    <div class="color-opt" style="background:#14b8a6;" onclick="setTheme('theme-teal')" title="Teal"></div>
+                                </div>
+                            </div>
+
+                            <div class="th-section">
+                                <span class="th-title"><i class="ph ph-image"></i> Ambiente Visual</span>
+                                <div class="bg-grid-opts">
+                                    <div class="bg-opt" onclick="setBg('bg-nebula')"><i class="ph ph-planet"></i> Nebula</div>
+                                    <div class="bg-opt" onclick="setBg('bg-grid')"><i class="ph ph-grid-four"></i> Grid</div>
+                                    <div class="bg-opt" onclick="setBg('bg-aurora')"><i class="ph ph-waves"></i> Aurora</div>
+                                    <div class="bg-opt" onclick="setBg('bg-hex')"><i class="ph ph-hexagon"></i> Hexagon</div>
+                                    <div class="bg-opt" onclick="setBg('bg-space')"><i class="ph ph-star"></i> Space</div>
+                                    <div class="bg-opt" onclick="setBg('bg-matrix')"><i class="ph ph-code"></i> Matrix</div>
+                                </div>
+                            </div>
+                        </div>
+                    </div>
+
+                    <button class="btn-logout" onclick="window.location.href='dashboard.html'">← Volver</button>
+                </div>
+            </header>
+
+            <section class="ticket-view-container">
+                
+                <div class="chat-section">
+                    <div class="chat-header">
+                        <span class="ticket-meta-id" id="ticketIdDisplay">CARGANDO...</span>
+                        <h1 class="ticket-title-large" id="ticketAsunto">...</h1>
+                    </div>
+
+                    <div class="messages-container" id="chatContainer"></div>
+
+                    <div class="input-area">
+                        <div class="reply-wrapper" id="replyWrapper">
+                            
+                            <div class="editor-toolbar" id="adminToolbar">
+                                <div class="mode-switch" id="modeSwitch" data-mode="public" onclick="toggleMode()">
+                                    <div class="mode-option opt-public">Público</div>
+                                    <div class="mode-option opt-private">Privado 🔒</div>
+                                </div>
+
+                                <select class="macro-select" onchange="insertMacro(this)">
+                                    <option value="">⚡ Respuestas Rápidas...</option>
+                                    <optgroup label="Saludos & Cierre">
+                                        <option value="Hola, gracias por contactarnos. Estamos revisando tu caso.">👋 Saludo Inicial</option>
+                                        <option value="Hemos resuelto el problema. Procedemos a cerrar el ticket.">✅ Cierre de Ticket</option>
+                                    </optgroup>
+                                    <optgroup label="Diagnóstico">
+                                        <option value="Por favor, intenta limpiar la caché y reiniciar el navegador.">🧹 Limpiar Caché</option>
+                                        <option value="Necesitamos una captura de pantalla del error para continuar.">📸 Pedir Captura</option>
+                                        <option value="¿Podrías confirmarnos tu dirección IP actual?">🌐 Pedir IP</option>
+                                    </optgroup>
+                                    <optgroup label="Gestión">
+                                        <option value="Necesitamos agendar una sesión remota. ¿Qué horario prefieres?">📅 Agendar Sesión</option>
+                                        <option value="Este comportamiento es esperado según la documentación.">📚 Comportamiento Normal</option>
+                                    </optgroup>
+                                </select>
+                            </div>
+
+                            <textarea id="txtRespuesta" placeholder="Escribe una respuesta..."></textarea>
+                            
+                            <div class="input-actions">
+                                <button class="btn-send" id="btnEnviarRespuesta">
+                                    <span id="btnText">Enviar Respuesta</span> <i class="ph ph-paper-plane-right"></i>
+                                </button>
+                            </div>
+                        </div>
+                    </div>
+                </div>
+
+                <aside class="info-panel">
+                    <div style="margin-bottom: 30px; padding-bottom: 20px; border-bottom: 1px solid rgba(255,255,255,0.1);">
+                        <h3 style="margin: 0; font-size: 1.1rem; color: #fff;">Estado del Ticket</h3>
+                        <p style="margin: 5px 0 0 0; font-size: 0.8rem; color: #94a3b8;">Gestiona el ciclo de vida</p>
+                    </div>
+
+                    <div class="panel-section">
+                        <label class="panel-label">Prioridad</label>
+                        <select class="custom-select" id="ticketPrioridad">
+                            <option value="Baja">🟢 Baja</option>
+                            <option value="Media">🟠 Media</option>
+                            <option value="Alta">🔴 Alta</option>
+                            <option value="Critica">🔥 Crítica</option>
+                        </select>
+                    </div>
+
+                    <div class="panel-section">
+                        <label class="panel-label">Estado Actual</label>
+                        <select class="custom-select" id="ticketEstado">
+                            <option value="Abierto">🚀 Abierto</option>
+                            <option value="En Proceso">⚡ En Proceso</option>
+                            <option value="Cerrado">✅ Cerrado</option>
+                        </select>
+                    </div>
+
+                    <div class="panel-section admin-only" style="margin-top: 40px;">
+                        <button class="btn-save" id="btnGuardarEstado">
+                            <span>💾</span> Guardar Cambios
+                        </button>
+                    </div>
+                </aside>
+
+            </section>
+        </main>
+    </div>
+
+    <script>
+        const params = new URLSearchParams(window.location.search);
+        const ticketId = params.get('id');
+        let currentUser = null;
+        let isInternalMode = false;
+
+        async function initTicket() {
+            // --- CARGAR PREFERENCIAS VISUALES ---
+            const savedTheme = localStorage.getItem('omni-theme-color');
+            const savedBg = localStorage.getItem('omni-theme-bg');
+            if(savedTheme) document.body.classList.add(savedTheme);
+            
+            // Lógica robusta para el fondo
+            if(savedBg) {
+                document.body.classList.remove('bg-nebula'); // Quitar default
+                document.body.classList.add(savedBg);
+            }
+
+            const sessionRes = await fetch('/api/session');
+            const sessionData = await sessionRes.json();
+            
+            if (!sessionData.loggedIn) return window.location.href = 'index.html';
+            currentUser = sessionData.user;
+
+            document.querySelector('.u-name').textContent = currentUser.nombre;
+            
+            if (currentUser.rol !== 'admin') {
+                document.querySelectorAll('.admin-only').forEach(el => el.style.display = 'none');
+                document.getElementById('ticketPrioridad').disabled = true;
+                document.getElementById('ticketEstado').disabled = true;
+                const toolbar = document.getElementById('adminToolbar');
+                if (toolbar) toolbar.style.display = 'none';
+            }
+
+            if (!ticketId) return window.location.href = 'dashboard.html';
+
+            await loadTicketData();
+            await loadChatHistory();
+        }
+
+        // --- SISTEMA DE TEMAS (Lógica de cierre mejorada) ---
+        function toggleThemeMenu() {
+            const menu = document.getElementById('themeMenu');
+            // Detener propagación para evitar que el listener de window lo cierre inmediatamente
+            event.stopPropagation(); 
+            menu.classList.toggle('show');
+        }
+        
+        function setTheme(colorClass) {
+            const colors = ['theme-purple','theme-orange','theme-green','theme-pink','theme-red','theme-gold','theme-teal'];
+            document.body.classList.remove(...colors);
+            
+            if (colorClass !== 'default') {
+                document.body.classList.add(colorClass);
+                localStorage.setItem('omni-theme-color', colorClass);
+            } else {
+                localStorage.removeItem('omni-theme-color');
+            }
+        }
+
+        function setBg(bgClass) {
+            const bgs = ['bg-nebula','bg-grid','bg-aurora','bg-hex','bg-space','bg-matrix'];
+            document.body.classList.remove(...bgs);
+            document.body.classList.add(bgClass);
+            localStorage.setItem('omni-theme-bg', bgClass);
+        }
+
+        // Clic fuera cierra el menú
+        window.addEventListener('click', (e) => {
+            const menu = document.getElementById('themeMenu');
+            if (menu.classList.contains('show') && !e.target.closest('.theme-picker')) {
+                menu.classList.remove('show');
+            }
+        });
+        
+        // Prevenir que clics DENTRO del menú lo cierren
+        document.getElementById('themeMenu').addEventListener('click', (e) => {
+            e.stopPropagation();
+        });
+
+        // --- FUNCIONES DEL TICKET (SIN CAMBIOS) ---
+        async function loadTicketData() {
+            const res = await fetch(`/api/tickets/${ticketId}`);
+            const t = await res.json();
+
+            document.getElementById('ticketIdDisplay').textContent = `#TICKET-${t.id}`;
+            document.getElementById('ticketAsunto').textContent = t.asunto;
+            document.getElementById('ticketPrioridad').value = t.prioridad;
+            document.getElementById('ticketEstado').value = t.estado;
+
+            const container = document.getElementById('chatContainer');
+            const fecha = new Date(t.fecha_creacion).toLocaleString();
+            const inicial = t.autor.charAt(0).toUpperCase();
+
+            container.innerHTML = `
+                <div class="chat-bubble other">
+                    <div class="bubble-avatar">${inicial}</div>
+                    <div class="bubble-content">
+                        <div class="bubble-header">
+                            <span class="bubble-author">${t.autor}</span>
+                            <span>${fecha}</span>
+                        </div>
+                        <div class="bubble-text">${t.descripcion}</div>
+                    </div>
+                </div>`;
+        }
+
+        async function loadChatHistory() {
+            const res = await fetch(`/api/tickets/${ticketId}/respuestas`);
+            const respuestas = await res.json();
+            const container = document.getElementById('chatContainer');
+
+            respuestas.forEach(r => {
+                const isMe = r.nombre === currentUser.nombre;
+                const typeClass = isMe ? 'me' : 'other';
+                
+                const isInternal = r.mensaje.startsWith('[INTERNAL]'); 
+                const internalClass = isInternal ? 'internal' : '';
+                const cleanMsg = r.mensaje.replace('[INTERNAL] ', '');
+
+                if (isInternal && currentUser.rol !== 'admin') return;
+
+                const inicial = r.nombre.charAt(0).toUpperCase();
+                const fecha = new Date(r.fecha).toLocaleString();
+
+                const html = `
+                    <div class="chat-bubble ${typeClass} ${internalClass}">
+                        <div class="bubble-avatar">${inicial}</div>
+                        <div class="bubble-content">
+                            <div class="bubble-header">
+                                <span class="bubble-author">${r.nombre}</span>
+                                <span>${fecha}</span>
+                            </div>
+                            <div class="bubble-text">${cleanMsg}</div>
+                        </div>
+                    </div>`;
+                container.insertAdjacentHTML('beforeend', html);
+            });
+            container.scrollTop = container.scrollHeight;
+        }
+
+        function toggleMode() {
+            isInternalMode = !isInternalMode;
+            const switchEl = document.getElementById('modeSwitch');
+            const wrapper = document.getElementById('replyWrapper');
+            const btn = document.getElementById('btnEnviarRespuesta');
+            const btnText = document.getElementById('btnText');
+            
+            if (isInternalMode) {
+                switchEl.dataset.mode = "private";
+                wrapper.classList.add('private-mode');
+                btn.classList.add('private-btn');
+                btnText.textContent = "Guardar Nota";
+            } else {
+                switchEl.dataset.mode = "public";
+                wrapper.classList.remove('private-mode');
+                btn.classList.remove('private-btn');
+                btnText.textContent = "Enviar Respuesta";
+            }
+        }
+
+        function insertMacro(select) {
+            const txt = document.getElementById('txtRespuesta');
+            if (select.value) {
+                txt.value += (txt.value.length > 0 ? '\n' : '') + select.value;
+                select.value = ""; 
+                txt.focus();
+            }
+        }
+
+        document.getElementById('btnEnviarRespuesta').addEventListener('click', sendMessage);
+        document.getElementById('txtRespuesta').addEventListener('keydown', (e) => {
+            if (e.key === 'Enter' && !e.shiftKey) { e.preventDefault(); sendMessage(); }
+        });
+
+        async function sendMessage() {
+            const txt = document.getElementById('txtRespuesta');
+            let mensaje = txt.value.trim();
+            if (!mensaje) return;
+
+            if (isInternalMode) {
+                mensaje = "[INTERNAL] " + mensaje;
+            }
+
+            const container = document.getElementById('chatContainer');
+            const inicial = currentUser.nombre.charAt(0).toUpperCase();
+            const internalClass = isInternalMode ? 'internal' : '';
+            const cleanMsg = mensaje.replace('[INTERNAL] ', '');
+
+            const tempHtml = `
+                <div class="chat-bubble me ${internalClass}" style="opacity: 0.5;">
+                    <div class="bubble-avatar">${inicial}</div>
+                    <div class="bubble-content">
+                        <div class="bubble-text">${cleanMsg}</div>
+                    </div>
+                </div>`;
+            container.insertAdjacentHTML('beforeend', tempHtml);
+            container.scrollTop = container.scrollHeight;
+            txt.value = '';
+
+            await fetch(`/api/tickets/${ticketId}/respuestas`, {
+                method: 'POST',
+                headers: { 'Content-Type': 'application/json' },
+                body: JSON.stringify({ mensaje })
+            });
+            location.reload(); 
+        }
+
+        document.getElementById('btnGuardarEstado').addEventListener('click', async () => {
+            const prioridad = document.getElementById('ticketPrioridad').value;
+            const estado = document.getElementById('ticketEstado').value;
+            await fetch(`/api/tickets/${ticketId}`, {
+                method: 'PUT',
+                headers: { 'Content-Type': 'application/json' },
+                body: JSON.stringify({ prioridad, estado })
+            });
+            showToast("Estado actualizado", "success");
+        });
+
+        function showToast(msg, type) {
+            const box = document.createElement('div');
+            box.style = `background:#1e293b; color:#fff; padding:12px 20px; border-radius:8px; border-left:4px solid ${type==='success'?'#10b981':'#ef4444'}; box-shadow:0 10px 30px rgba(0,0,0,0.5); font-size:0.9rem; animation:fadeIn 0.3s forwards;`;
+            box.textContent = msg;
+            document.getElementById('toast-container').appendChild(box);
+            setTimeout(() => box.remove(), 3000);
+        }
+
+        initTicket();
+    </script>
+</body>
+</html>

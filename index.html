@@ -1,0 +1,157 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>OmniNexus | Neural Access</title>
+    
+    <link rel="manifest" href="manifest.json">
+    
+    <link rel="icon" href="Imagenes/omninexusRysemp.ico" type="image/x-icon">
+    <link rel="stylesheet" href="dashboard.css">
+    <link href="https://fonts.googleapis.com/css2?family=Plus+Jakarta+Sans:wght@200;400;700&family=Space+Grotesk:wght@300;500&display=swap" rel="stylesheet">
+
+    <style>
+        /* Estilos originales preservados */
+        .login-logo {
+            max-width: 150px; height: auto; display: block; margin: 0 auto 20px auto;
+            filter: drop-shadow(0 0 10px rgba(0, 212, 255, 0.3)); transition: transform 0.3s ease;
+        }
+        .login-logo:hover { transform: scale(1.05); filter: drop-shadow(0 0 15px rgba(0, 212, 255, 0.5)); }
+        
+        /* Asegurar que el fondo cubra todo */
+        body, html { margin: 0; padding: 0; height: 100%; overflow: hidden; }
+        .auth-page { display: flex; align-items: center; justify-content: center; background: #020617; }
+    </style>
+</head>
+<body class="auth-page">
+    <div class="constellation-bg">
+        <div class="nebula"></div>
+        <div class="star-field"></div>
+        <div class="connection-lines"></div>
+    </div>
+
+    <div class="login-wrapper">
+        <div class="login-card">
+            <div class="corner-tech tl"></div><div class="corner-tech tr"></div>
+            <div class="corner-tech bl"></div><div class="corner-tech br"></div>
+
+            <div class="login-header">
+                <img src="Imagenes/omninexusRysemp.ico" alt="OmniNexus Rysemp" class="login-logo">
+                <h1>OMNINEXUS</h1>
+            </div>
+
+            <form class="auth-form" id="loginForm">
+                <div class="auth-group">
+                    <label>OPERADOR</label>
+                    <div class="input-nexus">
+                        <span class="prefix">ID</span>
+                        <input type="text" id="email" placeholder="admin@omninexus.com" required>
+                    </div>
+                </div>
+
+                <div class="auth-group">
+                    <label>CÓDIGO DE ACCESO</label>
+                    <div class="input-nexus">
+                        <span class="prefix">PW</span>
+                        <input type="password" id="password" placeholder="••••••••" required>
+                    </div>
+                </div>
+
+                <button type="submit" class="btn-protocol" id="btnLogin">
+                    <span>INICIAR PROTOCOLO</span>
+                    <span class="arrow">>></span>
+                </button>
+            </form>
+
+            <div class="login-footer-meta">
+                <div class="meta-item">SECURE SESSION</div>
+                <div class="meta-item">v2.1.0 PRO</div>
+            </div>
+        </div>
+    </div>
+
+    <script>
+        // 1. Verificar Sesión Automática
+        async function checkSession() {
+            try {
+                const res = await fetch('/api/session');
+                const data = await res.json();
+                if (data.loggedIn) {
+                    // Si ya hay sesión, aplicamos preferencias y redirigimos
+                    if(data.user.prefs) savePrefs(data.user.prefs);
+                    redirectUser(data.user.rol);
+                }
+            } catch (e) { console.log("Sesión no activa"); }
+        }
+
+        // 2. Lógica de Login
+        document.getElementById('loginForm').addEventListener('submit', async function(e) {
+            e.preventDefault();
+            const btn = document.getElementById('btnLogin');
+            const originalText = btn.innerHTML;
+            
+            // Feedback visual de carga
+            btn.innerHTML = '<span>AUTENTICANDO...</span>';
+            btn.style.opacity = '0.7';
+
+            const email = document.getElementById('email').value;
+            const password = document.getElementById('password').value;
+
+            try {
+                const response = await fetch('/api/login', {
+                    method: 'POST',
+                    headers: { 'Content-Type': 'application/json' },
+                    body: JSON.stringify({ email, password })
+                });
+
+                const data = await response.json();
+
+                if (data.success) {
+                    // --- AQUÍ ESTÁ LA MAGIA ---
+                    // Guardamos las preferencias que vienen de la BD en el navegador
+                    // Así el dashboard sabe qué colores usar antes de cargar
+                    if (data.prefs) {
+                        savePrefs(data.prefs);
+                    }
+                    
+                    redirectUser(data.role);
+                } else {
+                    alert('❌ ACCESO DENEGADO: ' + (data.message || 'Credenciales inválidas'));
+                    btn.innerHTML = originalText;
+                    btn.style.opacity = '1';
+                }
+            } catch (error) {
+                console.error('Error:', error);
+                alert('⚠️ ERROR DE ENLACE: El servidor no responde.');
+                btn.innerHTML = originalText;
+                btn.style.opacity = '1';
+            }
+        });
+
+        // Función auxiliar para guardar en LocalStorage
+        function savePrefs(prefs) {
+            localStorage.setItem('omni-theme-color', prefs.theme);
+            localStorage.setItem('omni-theme-bg', prefs.bg);
+            localStorage.setItem('omni-space', prefs.space);
+            localStorage.setItem('omni-radius', prefs.radius);
+            localStorage.setItem('omni-font', prefs.font);
+        }
+
+        function redirectUser(role) {
+            if (role === 'admin') {
+                window.location.href = 'dashboard.html';
+            } else {
+                window.location.href = 'usuario.html';
+            }
+        }
+
+        // Registrar Service Worker para PWA (Modo App)
+        if ('serviceWorker' in navigator) {
+            navigator.serviceWorker.register('/sw.js');
+        }
+
+        checkSession();
+    </script>
+</body>
+</html>

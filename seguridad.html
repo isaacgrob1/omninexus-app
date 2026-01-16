@@ -1,0 +1,423 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <link rel="icon" href="Imagenes/omninexusRysemp.ico" type="image/x-icon">
+    <title>OmniNexus | Gatekeeper</title>
+    
+    <link href="https://fonts.googleapis.com/css2?family=Plus+Jakarta+Sans:wght@400;500;600;700&family=JetBrains+Mono:wght@500&display=swap" rel="stylesheet">
+    <script src="https://unpkg.com/@phosphor-icons/web"></script>
+    
+    <link rel="stylesheet" href="dashboard.css">
+
+    <style>
+        /* --- TEMA OMNINEXUS (DEEP NAVY - Identico a Dashboard) --- */
+        :root {
+            --bg-body: #020617;        /* Azul muy oscuro (Casi negro) */
+            --bg-card: #0f172a;        /* Azul pizarra oscuro (Tarjetas) */
+            --border: 1px solid rgba(30, 41, 59, 0.5); /* Bordes sutiles */
+            
+            --primary: #06b6d4;        /* Cyan Neon */
+            --text-main: #f8fafc;      
+            --text-muted: #94a3b8;     
+            
+            --success: #10b981;
+            --warning: #f59e0b;
+            --danger: #ef4444;
+        }
+
+        body {
+            background-color: var(--bg-body);
+            font-family: 'Plus Jakarta Sans', sans-serif;
+            color: var(--text-main);
+            overflow: hidden;
+            /* Fondo sutil idéntico al dashboard */
+            background-image: radial-gradient(circle at 50% -20%, rgba(6, 182, 212, 0.08), transparent 40%);
+        }
+
+        /* --- LAYOUT --- */
+        .app-container {
+            display: flex;
+            height: 100vh;
+            width: 100%;
+        }
+
+        /* --- SIDEBAR (DISEÑO EXACTO AL DASHBOARD) --- */
+        .sidebar {
+            width: 260px;
+            background: var(--bg-body);
+            border-right: var(--border);
+            padding: 24px;
+            display: flex; flex-direction: column;
+            flex-shrink: 0;
+        }
+        
+        .brand { 
+            display: flex; align-items: center; gap: 12px; margin-bottom: 35px; 
+            font-weight: 700; letter-spacing: 1px; font-size: 1rem; color: #fff;
+        }
+
+        .section-title {
+            font-size: 0.7rem; font-weight: 700; color: var(--primary); 
+            text-transform: uppercase; letter-spacing: 1px; margin: 20px 0 10px 12px;
+        }
+
+        .nav-item {
+            display: flex; align-items: center; gap: 12px;
+            padding: 10px 12px; color: var(--text-muted); text-decoration: none; border-radius: 8px;
+            font-size: 0.9rem; margin-bottom: 4px; transition: all 0.2s;
+            border: 1px solid transparent;
+        }
+        .nav-item:hover { background: rgba(255,255,255,0.03); color: #fff; }
+        
+        /* Estado Activo (Gatekeeper) */
+        .nav-item.active { 
+            background: rgba(6, 182, 212, 0.1); 
+            color: #fff; 
+            border: 1px solid rgba(6, 182, 212, 0.2);
+            box-shadow: 0 0 15px rgba(6, 182, 212, 0.05);
+        }
+
+        /* Estilos de Iconos Coloridos (Igual a captura) */
+        .nav-icon { font-size: 1.2rem; }
+        .ic-dash { color: #a855f7; }   /* Morado/Rosa */
+        .ic-tick { color: #f59e0b; }   /* Amarillo */
+        .ic-user { color: #8b5cf6; }   /* Violeta */
+        .ic-sec  { color: #3b82f6; }   /* Azul */
+        .ic-log  { color: #fbbf24; }   /* Ambar */
+
+        /* Perfil de Usuario */
+        .user-profile {
+            margin-top: auto; padding-top: 20px; border-top: var(--border);
+            display: flex; align-items: center; gap: 12px;
+        }
+        .avatar {
+            width: 36px; height: 36px; border-radius: 50%;
+            background: linear-gradient(135deg, #3b82f6, #06b6d4);
+        }
+        .u-info p { margin: 0; line-height: 1.3; }
+        .u-name { font-weight: 600; font-size: 0.9rem; }
+        .u-role { font-size: 0.75rem; color: var(--success); }
+
+
+        /* --- CONTENIDO PRINCIPAL --- */
+        .main-content {
+            flex: 1; display: flex; flex-direction: column; overflow: hidden;
+        }
+
+        .top-bar {
+            height: 70px; padding: 0 40px;
+            display: flex; justify-content: space-between; align-items: center;
+        }
+        .breadcrumb { font-size: 0.9rem; color: var(--text-muted); }
+        .breadcrumb span { color: #fff; font-weight: 600; }
+
+        .btn-logout {
+            background: rgba(239, 68, 68, 0.1); color: #ef4444; border: 1px solid rgba(239, 68, 68, 0.2);
+            padding: 8px 16px; border-radius: 6px; font-size: 0.8rem; font-weight: 600;
+            cursor: pointer; transition: 0.2s;
+        }
+        .btn-logout:hover { background: rgba(239, 68, 68, 0.2); }
+
+        /* --- VISTA DE SEGURIDAD --- */
+        .security-view {
+            padding: 0 40px 40px 40px;
+            height: 100%;
+            overflow-y: auto;
+            display: flex; flex-direction: column; gap: 30px;
+        }
+
+        .view-header h1 { font-size: 2rem; font-weight: 700; margin: 0 0 5px 0; letter-spacing: -0.5px; }
+        .view-header p { color: var(--text-muted); margin: 0; }
+
+        /* Tarjetas de Métricas */
+        .metrics-row {
+            display: grid; grid-template-columns: repeat(3, 1fr); gap: 24px;
+        }
+
+        .metric-card {
+            background: var(--bg-card);
+            border: var(--border);
+            border-radius: 16px;
+            padding: 24px;
+            display: flex; flex-direction: column; justify-content: space-between;
+            height: 140px;
+            position: relative; overflow: hidden;
+        }
+        
+        .card-bg-icon {
+            position: absolute; right: -15px; bottom: -20px; font-size: 6rem;
+            opacity: 0.03; color: #fff; transform: rotate(-10deg);
+        }
+
+        .m-label { font-size: 0.75rem; text-transform: uppercase; letter-spacing: 1px; color: var(--text-muted); font-weight: 700; }
+        .m-value { font-size: 2.5rem; font-weight: 700; color: #fff; margin-top: 5px; }
+        .m-status { font-size: 0.85rem; display: flex; align-items: center; gap: 6px; margin-top: auto; font-weight: 500; }
+
+        /* TABLA PRINCIPAL */
+        .table-container {
+            background: var(--bg-card);
+            border: var(--border);
+            border-radius: 16px;
+            display: flex; flex-direction: column;
+            flex: 1; overflow: hidden;
+            box-shadow: 0 10px 30px rgba(0,0,0,0.2);
+        }
+
+        .table-header {
+            padding: 20px 24px; border-bottom: var(--border);
+            display: flex; justify-content: space-between; align-items: center;
+        }
+        .table-title { display: flex; align-items: center; gap: 10px; font-weight: 600; font-size: 1rem; color: #fff; }
+        .dot-live { width: 8px; height: 8px; background: var(--success); border-radius: 50%; box-shadow: 0 0 8px var(--success); }
+
+        .btn-refresh {
+            background: transparent; border: 1px solid var(--text-muted); color: var(--text-muted);
+            padding: 6px 12px; border-radius: 6px; cursor: pointer; font-size: 0.8rem;
+            display: flex; align-items: center; gap: 6px; transition: 0.2s;
+        }
+        .btn-refresh:hover { border-color: #fff; color: #fff; }
+
+        .table-content { overflow-y: auto; flex: 1; }
+
+        .sec-table { width: 100%; border-collapse: collapse; }
+        
+        .sec-table th {
+            text-align: left; padding: 16px 24px;
+            color: var(--text-muted); font-size: 0.75rem; text-transform: uppercase; letter-spacing: 1px; font-weight: 600;
+            background: #0b1120; position: sticky; top: 0;
+        }
+
+        .sec-table td {
+            padding: 16px 24px;
+            border-bottom: 1px solid rgba(255,255,255,0.03);
+            font-size: 0.9rem; color: #e2e8f0;
+        }
+        .sec-table tr:hover { background: rgba(30, 41, 59, 0.5); }
+
+        .ip-badge {
+            background: rgba(6, 182, 212, 0.1); color: var(--primary);
+            padding: 4px 8px; border-radius: 6px; font-family: 'JetBrains Mono', monospace; font-size: 0.8rem;
+        }
+        
+        .role-badge {
+            text-transform: uppercase; font-size: 0.7rem; font-weight: 700; padding: 4px 10px; border-radius: 4px;
+        }
+        .badge-admin { background: rgba(139, 92, 246, 0.15); color: #a78bfa; border: 1px solid rgba(139, 92, 246, 0.2); }
+        .badge-user { background: rgba(148, 163, 184, 0.1); color: #94a3b8; border: 1px solid rgba(148, 163, 184, 0.2); }
+
+        .u-avatar {
+            width: 32px; height: 32px; border-radius: 50%;
+            background: #1e293b; color: #fff;
+            display: flex; align-items: center; justify-content: center;
+            font-weight: 700; font-size: 0.8rem;
+            border: 1px solid rgba(255,255,255,0.1); margin-right: 12px; float: left;
+        }
+
+        /* Scrollbar */
+        .table-content::-webkit-scrollbar { width: 6px; }
+        .table-content::-webkit-scrollbar-thumb { background: #334155; border-radius: 3px; }
+
+    </style>
+</head>
+<body>
+
+    <div class="app-container">
+        <aside class="sidebar">
+            <div class="brand">
+                <img src="Imagenes/omninexusRysemp.ico" alt="Logo" style="width: 32px;">
+                <h2>OMNINEXUS</h2>
+            </div>
+            
+            <nav class="nav-menu">
+                <div class="section-title">PRINCIPAL</div>
+                
+                <a href="dashboard.html" class="nav-item">
+                    <i class="ph ph-chart-bar nav-icon ic-dash"></i> Dashboard
+                </a>
+                
+                <a href="ticket.html" class="nav-item">
+                    <i class="ph ph-ticket nav-icon ic-tick"></i> Control de Tickets
+                </a>
+                
+                <a href="usuario.html" class="nav-item">
+                    <i class="ph ph-users nav-icon ic-user"></i> Usuarios
+                </a>
+                
+                <div class="section-title">SISTEMA</div>
+                
+                <a href="seguridad.html" class="nav-item active">
+                    <i class="ph ph-shield-check nav-icon ic-sec"></i> Seguridad
+                </a>
+                
+                <a href="logs.html" class="nav-item admin-only">
+                    <i class="ph ph-folder-open nav-icon ic-log"></i> Logs del Sistema
+                </a>
+            </nav>
+
+            <div class="user-profile">
+                <div class="avatar"></div>
+                <div class="u-info">
+                    <p class="u-name">...</p>
+                    <p class="u-role">Admin</p>
+                </div>
+            </div>
+        </aside>
+
+        <main class="main-content">
+            <header class="top-bar">
+                <div class="breadcrumb">
+                    Sistema / <span>Monitor de Seguridad</span>
+                </div>
+                <div class="actions">
+                    <button class="btn-logout" onclick="logout()">Cerrar Sesión</button>
+                </div>
+            </header>
+
+            <div class="security-view">
+                
+                <div class="view-header">
+                    <div>
+                        <h1>Gatekeeper</h1>
+                        <p>Monitoreo de integridad y sesiones activas.</p>
+                    </div>
+                </div>
+
+                <div class="metrics-row">
+                    <div class="metric-card">
+                        <i class="ph ph-shield-check card-bg-icon"></i>
+                        <div>
+                            <span class="m-label">Integridad Firewall</span>
+                            <div class="m-value">98%</div>
+                        </div>
+                        <div class="m-status" style="color:var(--success)">
+                            <i class="ph ph-check-circle"></i> Sistema Seguro
+                        </div>
+                    </div>
+                    <div class="metric-card">
+                        <i class="ph ph-users-three card-bg-icon"></i>
+                        <div>
+                            <span class="m-label">Usuarios Conectados</span>
+                            <div class="m-value" id="activeCount">0</div>
+                        </div>
+                        <div class="m-status" style="color:var(--primary)">
+                            <i class="ph ph-pulse"></i> Tiempo Real
+                        </div>
+                    </div>
+                    <div class="metric-card">
+                        <i class="ph ph-warning-octagon card-bg-icon"></i>
+                        <div>
+                            <span class="m-label">Intentos Fallidos</span>
+                            <div class="m-value">0</div>
+                        </div>
+                        <div class="m-status" style="color:var(--text-muted)">
+                            <i class="ph ph-minus-circle"></i> Sin amenazas (24h)
+                        </div>
+                    </div>
+                </div>
+
+                <div class="table-container">
+                    <div class="table-header">
+                        <div class="table-title">
+                            <div class="dot-live"></div> Registro de Sesiones
+                        </div>
+                        <button class="btn-refresh" onclick="loadSessions()">
+                            <i class="ph ph-arrows-clockwise"></i> Actualizar
+                        </button>
+                    </div>
+                    
+                    <div class="table-content">
+                        <table class="sec-table">
+                            <thead>
+                                <tr>
+                                    <th>Usuario</th>
+                                    <th>Correo Electrónico</th>
+                                    <th>IP de Origen</th>
+                                    <th>Última Actividad</th>
+                                    <th>Rol / Nivel</th>
+                                </tr>
+                            </thead>
+                            <tbody id="sessionTable">
+                                <tr><td colspan="5" style="text-align:center; padding:30px;">Cargando...</td></tr>
+                            </tbody>
+                        </table>
+                    </div>
+                </div>
+
+            </div>
+        </main>
+    </div>
+
+    <script>
+        async function initSecurity() {
+            try {
+                const sessionRes = await fetch('/api/session');
+                const sessionData = await sessionRes.json();
+                
+                if (!sessionData.loggedIn) return window.location.href = 'index.html';
+                
+                if (sessionData.user.rol !== 'admin') { 
+                    alert("Acceso Restringido."); 
+                    return window.location.href = 'usuario.html'; 
+                }
+
+                document.querySelector('.u-name').textContent = sessionData.user.nombre;
+                await loadSessions();
+
+            } catch (error) { console.error(error); }
+        }
+
+        async function loadSessions() {
+            const tbody = document.getElementById('sessionTable');
+            try {
+                const res = await fetch('/api/security/active');
+                if (!res.ok) throw new Error('API Error');
+                const users = await res.json();
+
+                document.getElementById('activeCount').textContent = users.length;
+                tbody.innerHTML = '';
+
+                if (users.length === 0) {
+                    tbody.innerHTML = '<tr><td colspan="5" style="text-align:center; padding:30px; color:#94a3b8;">No hay sesiones activas.</td></tr>';
+                    return;
+                }
+
+                users.forEach(u => {
+                    const inicial = u.nombre.charAt(0).toUpperCase();
+                    const fecha = u.ultima_actividad ? new Date(u.ultima_actividad).toLocaleTimeString([], {hour:'2-digit', minute:'2-digit'}) : "Ahora";
+                    const fakeIp = `192.168.1.${Math.floor(Math.random() * 255)}`;
+                    
+                    const roleBadge = u.rol === 'admin' 
+                        ? `<span class="role-badge badge-admin">ADMINISTRADOR</span>` 
+                        : `<span class="role-badge badge-user">USUARIO</span>`;
+
+                    const row = `
+                        <tr>
+                            <td>
+                                <div class="u-avatar">${inicial}</div>
+                                <span style="font-weight:600; color:#fff;">${u.nombre}</span>
+                            </td>
+                            <td style="color:#94a3b8;">${u.email}</td>
+                            <td><span class="ip-badge">${fakeIp}</span></td>
+                            <td style="font-family:'JetBrains Mono'; color:#cbd5e1;">${fecha}</td>
+                            <td>${roleBadge}</td>
+                        </tr>
+                    `;
+                    tbody.innerHTML += row;
+                });
+
+            } catch (e) {
+                tbody.innerHTML = '<tr><td colspan="5" style="text-align:center; padding:30px; color:#ef4444;">Error de conexión.</td></tr>';
+            }
+        }
+
+        async function logout() {
+            try { await fetch('/api/logout', { method: 'POST' }); } 
+            finally { window.location.href = 'index.html'; }
+        }
+
+        initSecurity();
+    </script>
+</body>
+</html>

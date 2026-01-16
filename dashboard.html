@@ -1,0 +1,515 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <link rel="icon" href="Imagenes/omninexusRysemp.ico" type="image/x-icon">
+    <title>OmniNexus | Command Center</title>
+    <link href="https://fonts.googleapis.com/css2?family=Inter:wght@300;400;500;600;700&family=JetBrains+Mono:wght@400;500&display=swap" rel="stylesheet">
+    <link rel="stylesheet" href="dashboard.css">
+    <link rel="manifest" href="manifest.json">
+<script>
+  if ('serviceWorker' in navigator) {
+    navigator.serviceWorker.register('/sw.js');
+  }
+</script>
+    <style>
+        /* --- ESTILOS "COMMAND CENTER" --- */
+        :root {
+            /* Fondo profundo "Void" */
+            --bg-void: #020408;
+            --bg-panel: rgba(20, 25, 40, 0.6);
+            --bg-card: rgba(30, 35, 55, 0.5);
+            
+            /* Colores Semánticos Neon */
+            --neon-blue: #3b82f6;
+            --neon-cyan: #06b6d4;
+            --neon-purple: #8b5cf6;
+            --neon-green: #10b981;
+            --neon-orange: #f59e0b;
+            --neon-red: #ef4444;
+            
+            /* Bordes y Vidrio */
+            --glass-border: 1px solid rgba(255, 255, 255, 0.08);
+            --glass-shine: 1px solid rgba(255, 255, 255, 0.15);
+            
+            --font-ui: 'Inter', sans-serif;
+            --font-code: 'JetBrains Mono', monospace;
+        }
+
+        body {
+            background-color: var(--bg-void);
+            background-image: 
+                radial-gradient(at 0% 0%, rgba(59, 130, 246, 0.1) 0px, transparent 50%),
+                radial-gradient(at 100% 100%, rgba(139, 92, 246, 0.1) 0px, transparent 50%);
+            background-attachment: fixed;
+            font-family: var(--font-ui);
+            color: #e2e8f0;
+        }
+
+        /* --- TOOLBAR SUPERIOR --- */
+        .toolbar-container {
+            display: flex;
+            justify-content: space-between;
+            align-items: center;
+            margin-bottom: 24px;
+            padding: 0 4px;
+        }
+
+        .view-title h1 {
+            font-size: 1.5rem;
+            font-weight: 700;
+            letter-spacing: -0.02em;
+            background: linear-gradient(90deg, #fff, #94a3b8);
+            -webkit-background-clip: text;
+            -webkit-text-fill-color: transparent;
+            margin-bottom: 4px;
+        }
+        .view-title p { font-size: 0.85rem; color: #64748b; }
+
+        .toolbar-actions {
+            display: flex;
+            gap: 12px;
+            background: rgba(0,0,0,0.3);
+            padding: 6px;
+            border-radius: 12px;
+            border: var(--glass-border);
+        }
+
+        /* Selects personalizados */
+        .cyber-select {
+            background: transparent;
+            color: #94a3b8;
+            border: none;
+            padding: 8px 12px;
+            font-size: 0.85rem;
+            font-family: var(--font-ui);
+            cursor: pointer;
+            border-radius: 8px;
+            transition: all 0.2s;
+        }
+        .cyber-select:hover { background: rgba(255,255,255,0.05); color: #fff; }
+        .cyber-select:focus { outline: none; color: var(--neon-cyan); }
+
+        .btn-refresh {
+            background: var(--neon-cyan);
+            color: #000;
+            border: none;
+            border-radius: 8px;
+            width: 32px; height: 32px;
+            display: flex; align-items: center; justify-content: center;
+            font-weight: bold; cursor: pointer;
+            transition: 0.2s;
+        }
+        .btn-refresh:hover { box-shadow: 0 0 15px rgba(6, 182, 212, 0.4); transform: rotate(180deg); }
+
+        /* --- KANBAN BOARD --- */
+        .board-container {
+            display: grid;
+            grid-template-columns: repeat(3, 1fr);
+            gap: 24px;
+            height: calc(100vh - 180px);
+            padding-bottom: 10px;
+        }
+
+        .board-column {
+            background: var(--bg-panel);
+            backdrop-filter: blur(10px);
+            border-radius: 16px;
+            border: var(--glass-border);
+            display: flex; flex-direction: column;
+            transition: 0.3s;
+            position: relative;
+        }
+
+        /* Efecto Drop Zone */
+        .board-column.drag-over {
+            border-color: var(--neon-blue);
+            background: rgba(59, 130, 246, 0.1);
+            box-shadow: inset 0 0 20px rgba(59, 130, 246, 0.1);
+        }
+
+        .column-header {
+            padding: 16px 20px;
+            display: flex; justify-content: space-between; align-items: center;
+            border-bottom: var(--glass-border);
+            font-size: 0.85rem; font-weight: 600; text-transform: uppercase; letter-spacing: 0.05em;
+        }
+        
+        .dot { width: 8px; height: 8px; border-radius: 50%; display: inline-block; margin-right: 8px; }
+        .col-open .dot { background: var(--neon-blue); box-shadow: 0 0 8px var(--neon-blue); }
+        .col-prog .dot { background: var(--neon-orange); box-shadow: 0 0 8px var(--neon-orange); }
+        .col-done .dot { background: var(--neon-green); box-shadow: 0 0 8px var(--neon-green); }
+
+        .counter {
+            font-family: var(--font-code);
+            font-size: 0.75rem;
+            color: #64748b;
+            background: rgba(0,0,0,0.2);
+            padding: 2px 8px; border-radius: 6px;
+        }
+
+        .column-content {
+            padding: 16px;
+            overflow-y: auto;
+            flex: 1;
+            display: flex; flex-direction: column; gap: 12px;
+        }
+        
+        /* Scrollbar invisible pero funcional */
+        .column-content::-webkit-scrollbar { width: 4px; }
+        .column-content::-webkit-scrollbar-thumb { background: #334155; border-radius: 2px; }
+
+        /* --- TARJETAS DE TICKET (CARD UI) --- */
+        .ticket-card {
+            background: linear-gradient(145deg, rgba(30, 41, 59, 0.4), rgba(15, 23, 42, 0.6));
+            border: var(--glass-border);
+            border-radius: 12px;
+            padding: 16px;
+            cursor: grab;
+            position: relative;
+            transition: all 0.2s cubic-bezier(0.2, 0.8, 0.2, 1);
+            user-select: none;
+        }
+
+        .ticket-card:hover {
+            transform: translateY(-4px) scale(1.01);
+            border: var(--glass-shine);
+            box-shadow: 0 10px 30px -10px rgba(0,0,0,0.5);
+            background: rgba(30, 41, 59, 0.7);
+            z-index: 10;
+        }
+
+        .ticket-card:active { cursor: grabbing; transform: scale(0.98); }
+
+        /* Etiquetas */
+        .card-tags { display: flex; gap: 6px; margin-bottom: 12px; }
+        .tag {
+            font-size: 0.65rem; padding: 3px 8px; border-radius: 4px; font-weight: 600; text-transform: uppercase;
+            border: 1px solid transparent;
+        }
+        .tag-bug { color: var(--neon-red); background: rgba(239, 68, 68, 0.1); border-color: rgba(239, 68, 68, 0.2); }
+        .tag-req { color: var(--neon-blue); background: rgba(59, 130, 246, 0.1); border-color: rgba(59, 130, 246, 0.2); }
+        
+        .card-title {
+            font-size: 0.95rem; font-weight: 600; color: #f1f5f9; line-height: 1.4; margin-bottom: 12px;
+        }
+
+        .card-meta {
+            display: flex; justify-content: space-between; align-items: center; margin-top: auto;
+            font-size: 0.75rem; color: #64748b; font-family: var(--font-code);
+        }
+
+        .meta-id { color: var(--neon-cyan); opacity: 0.8; }
+        
+        /* Avatar Stack */
+        .card-users { display: flex; align-items: center; gap: 6px; }
+        .mini-avatar {
+            width: 20px; height: 20px; border-radius: 50%;
+            background: #334155; color: #fff;
+            display: flex; justify-content: center; align-items: center;
+            font-size: 0.6rem; font-weight: bold; border: 1px solid rgba(255,255,255,0.1);
+        }
+
+        /* Indicador de Prioridad */
+        .priority-indicator {
+            position: absolute; right: 16px; top: 16px;
+            width: 6px; height: 6px; border-radius: 50%;
+        }
+        .p-Alta { background: var(--neon-red); box-shadow: 0 0 8px var(--neon-red); }
+        .p-Media { background: var(--neon-orange); }
+        .p-Baja { background: var(--neon-green); }
+
+        /* --- TOAST NOTIFICATION --- */
+        #toast-container {
+            position: fixed; bottom: 20px; right: 20px; z-index: 1000;
+            display: flex; flex-direction: column; gap: 10px;
+        }
+        .toast {
+            background: #0f172a; border: var(--glass-shine); border-left: 3px solid var(--neon-cyan);
+            color: #fff; padding: 12px 20px; border-radius: 8px;
+            font-size: 0.9rem; box-shadow: 0 10px 30px rgba(0,0,0,0.5);
+            animation: slideIn 0.3s ease-out forwards;
+            display: flex; align-items: center; gap: 10px;
+        }
+        @keyframes slideIn { from { transform: translateX(100%); opacity: 0; } to { transform: translateX(0); opacity: 1; } }
+
+    </style>
+</head>
+<body>
+    <div id="toast-container"></div>
+
+    <div class="app-container">
+        <aside class="sidebar">
+            <div class="brand">
+                <img src="Imagenes/omninexusRysemp.ico" alt="Logo" class="sidebar-logo">
+                <h2>OMNINEXUS</h2>
+            </div>
+            <nav class="nav-menu">
+                <p class="section-title">ESPACIO DE TRABAJO</p>
+                <a href="dashboard.html" class="nav-item active"><span>📊</span> Tablero</a>
+                <a href="ticket.html" class="nav-item"><span>🎫</span> Mis Tickets</a>
+                <a href="usuario.html" class="nav-item"><span>👥</span> Directorio</a>
+                <p class="section-title admin-only">ADMINISTRACIÓN</p>
+                <a href="seguridad.html" class="nav-item admin-only"><span>🛡️</span> Gatekeeper</a>
+                <a href="logs.html" class="nav-item admin-only"><span>📂</span> Auditoría</a>
+            </nav>
+            <div class="user-profile">
+                <div class="avatar"></div>
+                <div class="u-info">
+                    <p class="u-name">Cargando...</p>
+                    <p class="u-status">Conectado</p>
+                </div>
+            </div>
+        </aside>
+
+        <main class="main-content">
+            <header class="top-bar">
+                <div class="search-box">
+                    <span>🔍</span>
+                    <input type="text" id="searchInput" placeholder="Buscar ID, Asunto, Usuario...">
+                </div>
+                <div class="actions">
+                    <button class="btn-logout" onclick="logout()">Cerrar Sesión</button>
+                </div>
+            </header>
+
+            <section class="dashboard-view">
+                <div class="toolbar-container">
+                    <div class="view-title">
+                        <h1>Centro de Comando</h1>
+                        <p>Gestión de incidencias en tiempo real</p>
+                    </div>
+                    <div class="toolbar-actions">
+                        <select id="filterPriority" class="cyber-select">
+                            <option value="all">Prioridad: Todas</option>
+                            <option value="Alta">Alta (Crítica)</option>
+                            <option value="Media">Media (Normal)</option>
+                            <option value="Baja">Baja (Mantenimiento)</option>
+                        </select>
+                        <select id="filterTime" class="cyber-select">
+                            <option value="all">Tiempo: Todo</option>
+                            <option value="today">Hoy</option>
+                            <option value="week">Esta Semana</option>
+                        </select>
+                        <button class="btn-refresh" onclick="location.reload()" title="Refrescar Datos">↻</button>
+                    </div>
+                </div>
+
+                <div class="board-container">
+                    
+                    <div class="board-column col-open" ondrop="drop(event, 'Abierto')" ondragover="allowDrop(event)" ondragleave="leaveDrop(event)">
+                        <div class="column-header">
+                            <span><span class="dot"></span> Pendientes</span>
+                            <span class="counter" id="count-Abierto">0</span>
+                        </div>
+                        <div class="column-content" id="col-Abierto"></div>
+                    </div>
+
+                    <div class="board-column col-prog" ondrop="drop(event, 'En Proceso')" ondragover="allowDrop(event)" ondragleave="leaveDrop(event)">
+                        <div class="column-header">
+                            <span><span class="dot"></span> En Desarrollo</span>
+                            <span class="counter" id="count-Proceso">0</span>
+                        </div>
+                        <div class="column-content" id="col-Proceso"></div>
+                    </div>
+
+                    <div class="board-column col-done" ondrop="drop(event, 'Cerrado')" ondragover="allowDrop(event)" ondragleave="leaveDrop(event)">
+                        <div class="column-header">
+                            <span><span class="dot"></span> Completados</span>
+                            <span class="counter" id="count-Cerrado">0</span>
+                        </div>
+                        <div class="column-content" id="col-Cerrado"></div>
+                    </div>
+
+                </div>
+            </section>
+        </main>
+    </div>
+
+    <script>
+        let allTickets = [];
+
+        // --- INICIALIZACIÓN ---
+        async function initDashboard() {
+            try {
+                // Auth Check
+                const sessionRes = await fetch('/api/session');
+                const sessionData = await sessionRes.json();
+
+                if (!sessionData.loggedIn) { window.location.href = 'index.html'; return; }
+
+                if (sessionData.user.rol !== 'admin') {
+                    document.querySelectorAll('.admin-only').forEach(el => el.style.display = 'none');
+                }
+
+                document.querySelector('.u-name').textContent = sessionData.user.nombre;
+                
+                // Fetch Data
+                const ticketsRes = await fetch('/api/tickets');
+                allTickets = await ticketsRes.json();
+
+                renderBoard(allTickets);
+
+                // Listeners
+                document.getElementById('searchInput').addEventListener('keyup', filterBoard);
+                document.getElementById('filterPriority').addEventListener('change', filterBoard);
+
+            } catch (error) {
+                showToast("Error de conexión con el servidor", "error");
+            }
+        }
+
+        // --- RENDERIZADO AVANZADO ---
+        function renderBoard(tickets) {
+            const cols = {
+                'Abierto': document.getElementById('col-Abierto'),
+                'En Proceso': document.getElementById('col-Proceso'),
+                'Cerrado': document.getElementById('col-Cerrado')
+            };
+            Object.values(cols).forEach(col => col.innerHTML = '');
+            const counts = { 'Abierto': 0, 'En Proceso': 0, 'Cerrado': 0 };
+
+            tickets.forEach(t => {
+                let status = t.estado === 'En Proceso' ? 'En Proceso' : (t.estado === 'Cerrado' ? 'Cerrado' : 'Abierto');
+                counts[status]++;
+
+                // Formateo inteligente de tiempo
+                const timeAgo = getTimeAgo(new Date(t.fecha_creacion));
+                const autor = t.autor || 'Anonimo';
+                const inicial = autor.charAt(0).toUpperCase();
+                
+                // Determinamos "Tag" visual (Simulado según prioridad/texto)
+                let tagType = t.prioridad === 'Alta' ? 'BUG' : 'TICKET';
+                let tagClass = t.prioridad === 'Alta' ? 'tag-bug' : 'tag-req';
+
+                const cardHTML = `
+                    <div class="ticket-card" draggable="true" ondragstart="drag(event, ${t.id})" onclick="window.location.href='ticket.html?id=${t.id}'">
+                        <div class="priority-indicator p-${t.prioridad}" title="Prioridad: ${t.prioridad}"></div>
+                        
+                        <div class="card-tags">
+                            <span class="tag ${tagClass}">${tagType}</span>
+                        </div>
+                        
+                        <div class="card-title">${t.asunto}</div>
+                        
+                        <div class="card-meta">
+                            <span class="meta-id">#${t.id}</span>
+                            <span>${timeAgo}</span>
+                            <div class="card-users">
+                                <div class="mini-avatar" title="${autor}">${inicial}</div>
+                            </div>
+                        </div>
+                    </div>
+                `;
+
+                if(cols[status]) cols[status].innerHTML += cardHTML;
+            });
+
+            // Actualizar contadores
+            Object.keys(counts).forEach(k => {
+                const badge = document.getElementById(`count-${k}`);
+                if(badge) badge.textContent = counts[k];
+            });
+        }
+
+        // --- LÓGICA DRAG & DROP & TOAST ---
+        function allowDrop(ev) {
+            ev.preventDefault();
+            ev.currentTarget.classList.add('drag-over');
+        }
+
+        function leaveDrop(ev) {
+            ev.currentTarget.classList.remove('drag-over');
+        }
+
+        function drag(ev, id) {
+            ev.dataTransfer.setData("text/plain", id);
+            ev.target.style.opacity = '0.4';
+        }
+
+        document.addEventListener("dragend", (ev) => {
+            ev.target.style.opacity = '1';
+        });
+
+        async function drop(ev, nuevoEstado) {
+            ev.preventDefault();
+            ev.currentTarget.classList.remove('drag-over');
+            
+            const id = ev.dataTransfer.getData("text/plain");
+            const ticket = allTickets.find(t => t.id == id);
+
+            if (ticket && ticket.estado !== nuevoEstado) {
+                // Optimistic UI Update
+                ticket.estado = nuevoEstado;
+                renderBoard(allTickets); 
+                showToast(`Ticket #${id} movido a ${nuevoEstado}`, "success");
+
+                try {
+                    await fetch(`/api/tickets/${id}`, {
+                        method: 'PUT',
+                        headers: { 'Content-Type': 'application/json' },
+                        body: JSON.stringify({ estado: nuevoEstado, prioridad: ticket.prioridad })
+                    });
+                } catch (error) {
+                    showToast("Error al guardar cambios", "error");
+                    location.reload();
+                }
+            }
+        }
+
+        // --- UTILIDADES ---
+        function showToast(msg, type) {
+            const container = document.getElementById('toast-container');
+            const toast = document.createElement('div');
+            toast.className = 'toast';
+            toast.innerHTML = `<span>${type === 'success' ? '✅' : '⚠️'}</span> ${msg}`;
+            container.appendChild(toast);
+            
+            // Sonido sutil (Opcional)
+            // new Audio('notification.mp3').play().catch(e=>{});
+
+            setTimeout(() => {
+                toast.style.animation = 'slideIn 0.3s ease-in reverse forwards';
+                setTimeout(() => toast.remove(), 300);
+            }, 3000);
+        }
+
+        function getTimeAgo(date) {
+            const seconds = Math.floor((new Date() - date) / 1000);
+            let interval = seconds / 31536000;
+            if (interval > 1) return Math.floor(interval) + " años";
+            interval = seconds / 2592000;
+            if (interval > 1) return Math.floor(interval) + " m";
+            interval = seconds / 86400;
+            if (interval > 1) return Math.floor(interval) + " d";
+            interval = seconds / 3600;
+            if (interval > 1) return Math.floor(interval) + " h";
+            interval = seconds / 60;
+            if (interval > 1) return Math.floor(interval) + " min";
+            return "Justo ahora";
+        }
+
+        function filterBoard() {
+            const searchVal = document.getElementById('searchInput').value.toLowerCase();
+            const priorityVal = document.getElementById('filterPriority').value;
+
+            const filtered = allTickets.filter(t => {
+                const matchSearch = t.asunto.toLowerCase().includes(searchVal) || 
+                                    (t.autor && t.autor.toLowerCase().includes(searchVal)) ||
+                                    t.id.toString().includes(searchVal);
+                const matchPriority = priorityVal === 'all' || t.prioridad === priorityVal;
+                return matchSearch && matchPriority;
+            });
+            renderBoard(filtered);
+        }
+
+        async function logout() {
+            try { await fetch('/api/logout', { method: 'POST' }); window.location.href = 'index.html'; }
+            catch (e) { window.location.href = 'index.html'; }
+        }
+
+        initDashboard();
+    </script>
+</body>
+</html>

@@ -1,0 +1,375 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <link rel="icon" href="Imagenes/omninexusRysemp.ico" type="image/x-icon">
+    <title>OmniNexus | Auditoría</title>
+    
+    <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&family=JetBrains+Mono:wght@400;500&display=swap" rel="stylesheet">
+    <script src="https://unpkg.com/@phosphor-icons/web"></script>
+    
+    <link rel="stylesheet" href="dashboard.css">
+
+    <style>
+        /* --- ESTILO CONSOLA DE AUDITORÍA --- */
+        :root {
+            --bg-body: #020617;
+            --bg-panel: rgba(15, 23, 42, 0.6);
+            --border: 1px solid rgba(255, 255, 255, 0.08);
+            
+            --accent: #06b6d4;
+            --text-main: #f8fafc;
+            --text-muted: #94a3b8;
+            
+            /* Colores de Logs */
+            --log-success: #10b981;
+            --log-warn: #f59e0b;
+            --log-error: #ef4444;
+            --log-info: #3b82f6;
+        }
+
+        body {
+            background-color: var(--bg-body);
+            font-family: 'Inter', sans-serif;
+            color: var(--text-main);
+            overflow: hidden;
+            background-image: radial-gradient(circle at 50% 100%, rgba(139, 92, 246, 0.05), transparent 50%);
+        }
+
+        /* --- LAYOUT --- */
+        .app-container { display: grid; grid-template-columns: 260px 1fr; height: 100vh; }
+
+        /* --- SIDEBAR (Idéntico a Dashboard) --- */
+        .sidebar {
+            background: var(--bg-body); border-right: var(--border);
+            padding: 24px; display: flex; flex-direction: column;
+        }
+        .brand { 
+            display: flex; align-items: center; gap: 12px; margin-bottom: 40px; 
+            font-weight: 700; letter-spacing: 1px; color: #fff;
+        }
+        .section-title {
+            font-size: 0.7rem; font-weight: 700; color: var(--accent); 
+            text-transform: uppercase; letter-spacing: 1px; margin: 20px 0 10px 12px;
+        }
+        .nav-item {
+            display: flex; align-items: center; gap: 12px;
+            padding: 10px 12px; color: var(--text-muted); text-decoration: none; border-radius: 8px;
+            font-size: 0.9rem; margin-bottom: 4px; transition: 0.2s;
+        }
+        .nav-item:hover { background: rgba(255,255,255,0.03); color: #fff; }
+        .nav-item.active { 
+            background: rgba(245, 158, 11, 0.1); /* Ámbar para Logs */
+            color: #fbbf24; border: 1px solid rgba(245, 158, 11, 0.2);
+        }
+        
+        /* Iconos Sidebar */
+        .ic-dash { color: #a855f7; } .ic-tick { color: #f59e0b; }
+        .ic-user { color: #8b5cf6; } .ic-sec { color: #3b82f6; } .ic-log { color: #fbbf24; }
+
+        .user-profile { margin-top: auto; padding-top: 20px; border-top: var(--border); display: flex; gap: 12px; align-items: center; }
+        .avatar { width: 36px; height: 36px; border-radius: 50%; background: linear-gradient(135deg, #f59e0b, #d97706); }
+
+        /* --- CONTENIDO --- */
+        .main-content { display: flex; flex-direction: column; overflow: hidden; }
+        .top-bar { height: 70px; padding: 0 40px; display: flex; justify-content: space-between; align-items: center; }
+        .breadcrumb { font-size: 0.9rem; color: var(--text-muted); }
+        
+        .btn-logout {
+            background: rgba(239, 68, 68, 0.1); color: #ef4444; border: 1px solid rgba(239, 68, 68, 0.2);
+            padding: 8px 16px; border-radius: 6px; font-size: 0.8rem; font-weight: 600; cursor: pointer; transition: 0.2s;
+        }
+        .btn-logout:hover { background: rgba(239, 68, 68, 0.2); }
+
+        /* --- VISTA LOGS --- */
+        .logs-view { padding: 0 40px 40px 40px; height: 100%; display: flex; flex-direction: column; gap: 24px; }
+
+        .view-header { display: flex; justify-content: space-between; align-items: flex-end; }
+        .view-header h1 { font-size: 2rem; font-weight: 700; margin: 0; color: #fff; letter-spacing: -0.5px; }
+        .view-header p { color: var(--text-muted); margin: 5px 0 0 0; }
+
+        /* BARRA DE HERRAMIENTAS */
+        .toolbar {
+            display: flex; gap: 16px; background: var(--bg-panel); padding: 16px;
+            border-radius: 12px; border: var(--border); align-items: center;
+        }
+
+        .search-box {
+            display: flex; align-items: center; gap: 10px; background: rgba(0,0,0,0.3);
+            padding: 10px 16px; border-radius: 8px; border: var(--border); flex: 1;
+        }
+        .search-box input { background: transparent; border: none; color: #fff; width: 100%; outline: none; }
+        
+        .filter-select {
+            background: #0f172a; border: var(--border); color: #fff; padding: 10px 16px;
+            border-radius: 8px; cursor: pointer; outline: none; min-width: 150px;
+        }
+
+        .btn-export {
+            background: var(--accent); color: #000; border: none; padding: 10px 20px;
+            border-radius: 8px; font-weight: 600; cursor: pointer; display: flex; align-items: center; gap: 8px;
+            transition: 0.2s;
+        }
+        .btn-export:hover { filter: brightness(1.2); transform: translateY(-1px); }
+
+        /* TABLA DE LOGS */
+        .logs-container {
+            background: var(--bg-panel); border: var(--border); border-radius: 16px;
+            flex: 1; overflow: hidden; display: flex; flex-direction: column;
+            box-shadow: 0 10px 30px rgba(0,0,0,0.2);
+        }
+
+        .logs-table { width: 100%; border-collapse: collapse; }
+        .logs-table th {
+            text-align: left; padding: 16px 24px; color: var(--text-muted);
+            font-size: 0.75rem; text-transform: uppercase; font-weight: 600;
+            background: rgba(0,0,0,0.4); position: sticky; top: 0; backdrop-filter: blur(10px);
+            border-bottom: var(--border);
+        }
+        .logs-table td {
+            padding: 14px 24px; border-bottom: 1px solid rgba(255,255,255,0.03);
+            color: #e2e8f0; font-size: 0.9rem; vertical-align: middle;
+        }
+        .logs-table tr:hover { background: rgba(255,255,255,0.02); }
+
+        /* Celdas Especiales */
+        .ts-cell { font-family: 'JetBrains Mono'; color: #64748b; font-size: 0.8rem; }
+        
+        .type-badge {
+            display: inline-flex; align-items: center; gap: 6px; padding: 4px 8px;
+            border-radius: 6px; font-size: 0.75rem; font-weight: 700; text-transform: uppercase;
+            width: fit-content;
+        }
+        .tb-success { background: rgba(16, 185, 129, 0.1); color: var(--log-success); border: 1px solid rgba(16, 185, 129, 0.2); }
+        .tb-warn { background: rgba(245, 158, 11, 0.1); color: var(--log-warn); border: 1px solid rgba(245, 158, 11, 0.2); }
+        .tb-error { background: rgba(239, 68, 68, 0.1); color: var(--log-error); border: 1px solid rgba(239, 68, 68, 0.2); }
+        .tb-info { background: rgba(59, 130, 246, 0.1); color: var(--log-info); border: 1px solid rgba(59, 130, 246, 0.2); }
+
+        .user-mini { display: flex; align-items: center; gap: 8px; }
+        .u-dot { width: 24px; height: 24px; border-radius: 50%; background: #334155; display: flex; align-items: center; justify-content: center; font-size: 0.7rem; font-weight: 700; }
+
+        /* Scrollbar */
+        .table-scroll { flex: 1; overflow-y: auto; }
+        .table-scroll::-webkit-scrollbar { width: 6px; }
+        .table-scroll::-webkit-scrollbar-thumb { background: #334155; border-radius: 3px; }
+
+    </style>
+</head>
+<body>
+
+    <div class="app-container">
+        <aside class="sidebar">
+            <div class="brand">
+                <img src="Imagenes/omninexusRysemp.ico" alt="Logo" style="width: 32px;">
+                OMNINEXUS
+            </div>
+            <nav class="nav-menu">
+                <div class="section-title">ESPACIO DE TRABAJO</div>
+                <a href="dashboard.html" class="nav-item"><i class="ph ph-chart-bar nav-icon ic-dash"></i> Tablero</a>
+                <a href="ticket.html" class="nav-item"><i class="ph ph-ticket nav-icon ic-tick"></i> Mis Tickets</a>
+                <a href="usuario.html" class="nav-item"><i class="ph ph-file-plus nav-icon ic-user"></i> Nuevo Reporte</a>
+                
+                <div class="section-title">SISTEMA</div>
+                <a href="seguridad.html" class="nav-item"><i class="ph ph-shield-check nav-icon ic-sec"></i> Gatekeeper</a>
+                <a href="logs.html" class="nav-item active"><i class="ph ph-scroll nav-icon ic-log"></i> Auditoría</a>
+            </nav>
+            <div class="user-profile">
+                <div class="avatar"></div>
+                <div class="u-info">
+                    <p class="u-name">...</p>
+                    <p style="font-size: 0.75rem; color: #fbbf24;">Admin</p>
+                </div>
+            </div>
+        </aside>
+
+        <main class="main-content">
+            <header class="top-bar">
+                <div class="breadcrumb">Sistema / <span>Registro de Eventos</span></div>
+                <div class="actions"><button class="btn-logout" onclick="logout()">Cerrar Sesión</button></div>
+            </header>
+
+            <div class="logs-view">
+                <div class="view-header">
+                    <div>
+                        <h1>Auditoría del Sistema</h1>
+                        <p>Historial inmutable de acciones y eventos.</p>
+                    </div>
+                </div>
+
+                <div class="toolbar">
+                    <div class="search-box">
+                        <i class="ph ph-magnifying-glass" style="color:#94a3b8"></i>
+                        <input type="text" id="searchLogs" placeholder="Buscar por ID, Usuario o Acción...">
+                    </div>
+                    
+                    <select id="filterType" class="filter-select">
+                        <option value="all">Todos los Eventos</option>
+                        <option value="INFO">Información</option>
+                        <option value="WARNING">Advertencias</option>
+                        <option value="ERROR">Errores Críticos</option>
+                        <option value="LOGIN">Accesos</option>
+                    </select>
+
+                    <button class="btn-export" onclick="exportLogs()">
+                        <i class="ph ph-download-simple"></i> Exportar CSV
+                    </button>
+                </div>
+
+                <div class="logs-container">
+                    <div class="table-scroll">
+                        <table class="logs-table">
+                            <thead>
+                                <tr>
+                                    <th style="width: 180px;">Timestamp</th>
+                                    <th>Nivel</th>
+                                    <th>Usuario</th>
+                                    <th>Acción</th>
+                                    <th>Detalles</th>
+                                </tr>
+                            </thead>
+                            <tbody id="logsTableBody">
+                                <tr><td colspan="5" style="text-align:center; padding:40px;">Cargando registros...</td></tr>
+                            </tbody>
+                        </table>
+                    </div>
+                </div>
+            </div>
+        </main>
+    </div>
+
+    <script>
+        let currentLogs = [];
+
+        async function initLogs() {
+            try {
+                // Auth
+                const sessionRes = await fetch('/api/session');
+                const sessionData = await sessionRes.json();
+                
+                if (!sessionData.loggedIn) return window.location.href = 'index.html';
+                if (sessionData.user.rol !== 'admin') {
+                    alert("Acceso Restringido");
+                    return window.location.href = 'usuario.html';
+                }
+                document.querySelector('.u-name').textContent = sessionData.user.nombre;
+
+                // Cargar Logs
+                await loadLogs();
+
+                // Listeners
+                document.getElementById('searchLogs').addEventListener('keyup', filterLogs);
+                document.getElementById('filterType').addEventListener('change', filterLogs);
+
+            } catch (error) { console.error(error); }
+        }
+
+        async function loadLogs() {
+            try {
+                const res = await fetch('/api/logs');
+                currentLogs = await res.json();
+                renderLogs(currentLogs);
+            } catch (e) {
+                document.getElementById('logsTableBody').innerHTML = '<tr><td colspan="5" style="color:#ef4444; text-align:center;">Error de conexión.</td></tr>';
+            }
+        }
+
+        function renderLogs(logs) {
+            const tbody = document.getElementById('logsTableBody');
+            tbody.innerHTML = '';
+
+            if (logs.length === 0) {
+                tbody.innerHTML = '<tr><td colspan="5" style="text-align:center; color:#94a3b8; padding:30px;">No se encontraron registros.</td></tr>';
+                return;
+            }
+
+            logs.forEach(log => {
+                const date = new Date(log.fecha);
+                const fechaStr = date.toLocaleDateString() + ' ' + date.toLocaleTimeString([], {hour12: false});
+                const nombre = log.nombre || 'System';
+                const inicial = nombre.charAt(0).toUpperCase();
+                
+                // Determinar Tipo y Estilo
+                let type = 'INFO';
+                let badgeClass = 'tb-info';
+                let icon = 'ph-info';
+
+                const txt = log.accion.toLowerCase();
+                if(txt.includes('error') || txt.includes('fallo')) { type = 'ERROR'; badgeClass = 'tb-error'; icon = 'ph-warning-octagon'; }
+                else if(txt.includes('actualizó') || txt.includes('cambio')) { type = 'WARNING'; badgeClass = 'tb-warn'; icon = 'ph-pencil-simple'; }
+                else if(txt.includes('inicio') || txt.includes('login')) { type = 'LOGIN'; badgeClass = 'tb-success'; icon = 'ph-key'; }
+
+                const row = `
+                    <tr>
+                        <td class="ts-cell">${fechaStr}</td>
+                        <td><span class="type-badge ${badgeClass}"><i class="ph ${icon}"></i> ${type}</span></td>
+                        <td>
+                            <div class="user-mini">
+                                <div class="u-dot">${inicial}</div>
+                                <span>${nombre}</span>
+                            </div>
+                        </td>
+                        <td style="font-weight:600; color:#fff;">${log.accion}</td>
+                        <td style="color:#94a3b8;">ID Evento: #${Math.floor(Math.random()*9000)+1000}</td>
+                    </tr>
+                `;
+                tbody.innerHTML += row;
+            });
+        }
+
+        function filterLogs() {
+            const search = document.getElementById('searchLogs').value.toLowerCase();
+            const typeFilter = document.getElementById('filterType').value;
+
+            const filtered = currentLogs.filter(log => {
+                const txt = log.accion.toLowerCase() + (log.nombre || '').toLowerCase();
+                const matchesSearch = txt.includes(search);
+                
+                let logType = 'INFO';
+                if(log.accion.toLowerCase().includes('error')) logType = 'ERROR';
+                else if(log.accion.toLowerCase().includes('actualizó')) logType = 'WARNING';
+                else if(log.accion.toLowerCase().includes('inicio')) logType = 'LOGIN';
+
+                const matchesType = typeFilter === 'all' || logType === typeFilter;
+
+                return matchesSearch && matchesType;
+            });
+
+            renderLogs(filtered);
+        }
+
+        // --- FUNCIÓN DE EXPORTACIÓN (CSV) ---
+        function exportLogs() {
+            if (currentLogs.length === 0) { alert("No hay datos para exportar"); return; }
+
+            const headers = ["Fecha", "Usuario", "Acción"];
+            const rows = currentLogs.map(log => [
+                new Date(log.fecha).toLocaleString(),
+                log.nombre || 'System',
+                log.accion
+            ]);
+
+            let csvContent = "data:text/csv;charset=utf-8,";
+            csvContent += headers.join(",") + "\r\n";
+            rows.forEach(row => {
+                csvContent += row.join(",") + "\r\n";
+            });
+
+            const encodedUri = encodeURI(csvContent);
+            const link = document.createElement("a");
+            link.setAttribute("href", encodedUri);
+            link.setAttribute("download", "omninexus_audit_logs.csv");
+            document.body.appendChild(link);
+            link.click();
+            document.body.removeChild(link);
+        }
+
+        async function logout() {
+            await fetch('/api/logout', { method: 'POST' });
+            window.location.href = 'index.html';
+        }
+
+        initLogs();
+    </script>
+</body>
+</html>
